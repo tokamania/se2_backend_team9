@@ -1,1 +1,3178 @@
-{}
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "UniRide AUTH REST API",
+    "description": "REST API for **UniRide AUTH**, a closed carpooling platform for the Aristotle University of Thessaloniki (AUTH) academic community. Drivers publish campus rides, passengers search and request to join them, and the system supports ratings, reporting, in-app chat, live driver tracking, academic-schedule matching and fair cost sharing.\n\nAccess is restricted exclusively to verified AUTH members through the AUTH SSO service (R-23). Personal contact information is revealed only after a booking is mutually confirmed, in compliance with GDPR (R-27).",
+    "version": "1.0.0",
+    "contact": {
+      "name": "UniRide AUTH Team"
+    },
+    "license": {
+      "name": "Academic Use"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.uniride.auth.gr/v1",
+      "description": "Production"
+    },
+    {
+      "url": "https://staging-api.uniride.auth.gr/v1",
+      "description": "Staging"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "AUTH SSO login / session management (One-Off)"
+    },
+    {
+      "name": "Users",
+      "description": "User profiles, ratings, sustainability stats, history (Data)"
+    },
+    {
+      "name": "Rides",
+      "description": "Creation and lifecycle of campus rides (Data)"
+    },
+    {
+      "name": "Ride Discovery",
+      "description": "Search, schedule-based suggestions and cost estimation (Algorithmic)"
+    },
+    {
+      "name": "Join Requests",
+      "description": "Booking requests and their approval workflow (Data)"
+    },
+    {
+      "name": "Favourite Routes",
+      "description": "Saved routes for quick searching (Data)"
+    },
+    {
+      "name": "Ratings",
+      "description": "Post-ride ratings and reviews (Data)"
+    },
+    {
+      "name": "Reports",
+      "description": "Reporting of inappropriate behaviour (Data)"
+    },
+    {
+      "name": "Transactions",
+      "description": "Cost-sharing contributions and history (Data)"
+    },
+    {
+      "name": "Chat",
+      "description": "In-ride instant messaging (Data)"
+    },
+    {
+      "name": "Notifications",
+      "description": "Push notifications feed (Data)"
+    },
+    {
+      "name": "Live Location",
+      "description": "Real-time driver tracking & proximity (Data / Algorithmic)"
+    },
+    {
+      "name": "Academic Schedule",
+      "description": "AUTH academic-calendar integration (Data)"
+    }
+  ],
+  "security": [
+    {
+      "AuthSSO": []
+    }
+  ],
+  "paths": {
+    "/auth/session": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Log in through AUTH SSO",
+        "description": "Exchanges a valid AUTH SSO token for an application session. Restricts access to verified AUTH members only (R-23).",
+        "operationId": "createSession",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SsoLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "SSO token is invalid or the user is not an AUTH member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get the current session",
+        "operationId": "getCurrentSession",
+        "responses": {
+          "200": {
+            "description": "Active session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Log out (terminate session)",
+        "operationId": "deleteSession",
+        "responses": {
+          "204": {
+            "description": "Session terminated"
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get the authenticated user's full profile",
+        "operationId": "getMyProfile",
+        "responses": {
+          "200": {
+            "description": "Own profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Update the authenticated user's profile",
+        "operationId": "updateMyProfile",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}": {
+      "parameters": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the user"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get a user's public profile",
+        "description": "Returns a GDPR-filtered public view. Contact details (phone, e-mail) are hidden unless the requester shares a confirmed booking with the user (R-27, UserGDPRProxy).",
+        "operationId": "getUserById",
+        "responses": {
+          "200": {
+            "description": "Public profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUser"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}/sustainability-stats": {
+      "parameters": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the user"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get a user's environmental impact statistics",
+        "description": "Returns CO2 saved, total shared distance and eco-rank shown on the personal profile (R-17).",
+        "operationId": "getSustainabilityStats",
+        "responses": {
+          "200": {
+            "description": "Sustainability statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SustainabilityStats"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}/ride-history": {
+      "parameters": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the user"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Get a user's past-ride history",
+        "description": "History of completed rides including routes and financial contributions, for personal tracking or dispute resolution (R-20).",
+        "operationId": "getRideHistory",
+        "parameters": [
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "driver",
+                "passenger"
+              ]
+            },
+            "description": "Filter history by the role the user had in each ride"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of past rides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideHistoryPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}/ratings": {
+      "parameters": [
+        {
+          "name": "userId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the rated user"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Ratings"
+        ],
+        "summary": "List ratings received by a user",
+        "operationId": "getUserRatings",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated list of ratings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides": {
+      "post": {
+        "tags": [
+          "Rides"
+        ],
+        "summary": "Create and publish a ride",
+        "description": "Creates a campus ride with starting point and intermediate pickup points (R-3), date/time and available seats (R-4), preferences such as smoking and pet policy (R-5) and an optional women-only flag (R-11). The system validates that the departure time is in the future (S-1).",
+        "operationId": "createRide",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ride published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ride data (e.g. departure time in the past) (S-1)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only drivers may create rides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}": {
+      "parameters": [
+        {
+          "name": "rideId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the ride"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Rides"
+        ],
+        "summary": "Get ride details",
+        "operationId": "getRideById",
+        "responses": {
+          "200": {
+            "description": "Ride details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Rides"
+        ],
+        "summary": "Update a ride's status or details",
+        "description": "Used by the driver to update ride status (e.g. mark ACTIVE/COMPLETED) or editable fields.",
+        "operationId": "updateRide",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated ride",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner driver may update the ride",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Rides"
+        ],
+        "summary": "Cancel a scheduled ride",
+        "description": "Cancels the ride at any time and triggers automatic alerts to all booked passengers (R-6, R-14).",
+        "operationId": "cancelRide",
+        "responses": {
+          "204": {
+            "description": "Ride cancelled; passengers notified"
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner driver may cancel the ride",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/search": {
+      "get": {
+        "tags": [
+          "Ride Discovery"
+        ],
+        "summary": "Search for rides (Algorithmic)",
+        "description": "Matches and ranks available rides by origin and desired arrival time at the destination (R-7). Supports a women-only filter (R-11). Results are returned in under one second (R-24). (S-2)",
+        "operationId": "searchRides",
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Passenger starting point, e.g. 'Kamara'"
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "default": "AUTH Campus"
+            }
+          },
+          {
+            "name": "arrivalTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Desired arrival time at the destination"
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "womenOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Limit results to women-only rides (R-11)"
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "departureTime",
+                "cost",
+                "driverRating"
+              ],
+              "default": "departureTime"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching rides (may be empty -> S-2 'no rides found')",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideSearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/suggestions": {
+      "get": {
+        "tags": [
+          "Ride Discovery"
+        ],
+        "summary": "Schedule-based ride suggestions (Algorithmic)",
+        "description": "Suggests rides matching the authenticated user's AUTH academic schedule, proposing matches based on upcoming classes (R-21).",
+        "operationId": "getRideSuggestions",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Day for which to suggest rides; defaults to the next class day"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Suggested rides",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideSearchResults"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/cost-estimate": {
+      "get": {
+        "tags": [
+          "Ride Discovery"
+        ],
+        "summary": "Estimate fair cost-per-passenger (Algorithmic)",
+        "description": "Calculates and suggests a fair cost-per-passenger from distance and fuel consumption (R-16). Used while creating a ride (S-1).",
+        "operationId": "estimateCost",
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "passengers",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "consumptionRate",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "float"
+            },
+            "description": "Vehicle fuel consumption (litres/100km); a default is used if omitted"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cost estimate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostEstimate"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/join-requests": {
+      "parameters": [
+        {
+          "name": "rideId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Ride the request targets"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Join Requests"
+        ],
+        "summary": "Send a join request for a ride",
+        "description": "A passenger requests a seat. The seat is reserved as PENDING until the driver approves, and a push notification is sent to the driver (R-8, R-14). (S-2)",
+        "operationId": "createJoinRequest",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequestCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Join request created (status PENDING)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No seats available, or a request already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Join Requests"
+        ],
+        "summary": "List pending requests for a ride",
+        "description": "Used by the driver to review pending requests before accepting or rejecting them (R-22).",
+        "operationId": "listJoinRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "ACCEPTED",
+                "REJECTED"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of join requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JoinRequest"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner driver may list requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/join-requests/{requestId}": {
+      "parameters": [
+        {
+          "name": "requestId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the join request"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Join Requests"
+        ],
+        "summary": "Get a join request",
+        "operationId": "getJoinRequest",
+        "responses": {
+          "200": {
+            "description": "Join request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Join Requests"
+        ],
+        "summary": "Accept or reject a join request",
+        "description": "The driver accepts or rejects a pending request (R-22). On acceptance, contact details become mutually visible (R-27) and the passenger is notified (R-14).",
+        "operationId": "decideJoinRequest",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequestDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner driver may decide the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Join Requests"
+        ],
+        "summary": "Cancel a join request / confirmed booking",
+        "description": "A passenger withdraws a pending request or cancels a confirmed booking, freeing the seat for others (R-9).",
+        "operationId": "cancelJoinRequest",
+        "responses": {
+          "204": {
+            "description": "Request/booking cancelled; seat freed"
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The authenticated user is not allowed to perform this action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/favourite-routes": {
+      "get": {
+        "tags": [
+          "Favourite Routes"
+        ],
+        "summary": "List the user's favourite routes",
+        "operationId": "listFavouriteRoutes",
+        "responses": {
+          "200": {
+            "description": "Favourite routes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FavouriteRoute"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Favourite Routes"
+        ],
+        "summary": "Save a favourite route",
+        "description": "Saves a route for one-tap future searches of frequent commutes (R-10).",
+        "operationId": "addFavouriteRoute",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FavouriteRouteCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Favourite route saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavouriteRoute"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/favourite-routes/{favouriteRouteId}": {
+      "parameters": [
+        {
+          "name": "favouriteRouteId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the favourite route"
+        }
+      ],
+      "delete": {
+        "tags": [
+          "Favourite Routes"
+        ],
+        "summary": "Delete a favourite route",
+        "operationId": "deleteFavouriteRoute",
+        "responses": {
+          "204": {
+            "description": "Favourite route deleted"
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ratings": {
+      "post": {
+        "tags": [
+          "Ratings"
+        ],
+        "summary": "Submit a rating after a completed ride",
+        "description": "Allows users to rate and review each other after a ride is completed (R-18). Comments containing inappropriate language are blocked (S-3).",
+        "operationId": "submitRating",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RatingCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rating submitted; target average updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rating"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "User may not rate this person for this ride (e.g. ride not completed)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Comment blocked by community guidelines (S-3)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Report inappropriate behaviour or a fraudulent listing",
+        "description": "Flags a user or ride for review by moderators, a critical safety mechanism for the community (R-19).",
+        "operationId": "submitReport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Report submitted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reports/reasons": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "List available report reasons",
+        "operationId": "getReportReasons",
+        "responses": {
+          "200": {
+            "description": "Available reasons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/transactions": {
+      "post": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Process a cost-sharing contribution",
+        "description": "Records a passenger's fair-cost contribution for a confirmed booking (R-16).",
+        "operationId": "createTransaction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transaction processed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/transactions": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Get the authenticated user's transaction history",
+        "description": "Financial history used together with ride history for tracking and dispute resolution (R-20).",
+        "operationId": "getMyTransactions",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transaction history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/messages": {
+      "parameters": [
+        {
+          "name": "rideId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Ride whose chat thread is addressed"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "List messages of a ride's chat thread",
+        "description": "Internal instant messaging between the driver and approved passengers of the same ride, without revealing personal phone numbers (R-12, R-27).",
+        "operationId": "listMessages",
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Return only messages created after this timestamp"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chat messages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Message"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the driver and approved passengers may read the thread",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Send a chat message",
+        "operationId": "sendMessage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Message sent; recipients notified (R-14)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Message"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the driver and approved passengers may post",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "List the user's notifications",
+        "description": "Feed of push notifications for booking confirmations, cancellations and new chat messages (R-14).",
+        "operationId": "listNotifications",
+        "parameters": [
+          {
+            "name": "unreadOnly",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/notifications/{notificationId}": {
+      "parameters": [
+        {
+          "name": "notificationId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Unique identifier of the notification"
+        }
+      ],
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "Mark a notification as read",
+        "operationId": "markNotificationRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "isRead": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "isRead"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated notification",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notification"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/live-location": {
+      "parameters": [
+        {
+          "name": "rideId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Ride being tracked"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Live Location"
+        ],
+        "summary": "Get the driver's live location",
+        "description": "Returns the driver's real-time position on the map, available from 15 minutes before scheduled departure (R-13).",
+        "operationId": "getLiveLocation",
+        "responses": {
+          "200": {
+            "description": "Current live location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveLocation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only approved passengers and the driver may view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active live session for this ride",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Live Location"
+        ],
+        "summary": "Update the driver's live location",
+        "description": "The driver pushes GPS coordinates during the pickup window (R-13).",
+        "operationId": "updateLiveLocation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveLocationUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Location updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveLocation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only the owner driver may push location",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/proximity": {
+      "parameters": [
+        {
+          "name": "rideId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "description": "Ride being evaluated"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Live Location"
+        ],
+        "summary": "Check proximity to a pickup point (Algorithmic)",
+        "description": "Evaluates whether the driver is within 500 metres of the given pickup point and triggers a proximity alert when true (R-15).",
+        "operationId": "checkProximity",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Latitude of the pickup point"
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "format": "double"
+            },
+            "description": "Longitude of the pickup point"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proximity result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProximityResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No active live session for this ride",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me/schedule": {
+      "get": {
+        "tags": [
+          "Academic Schedule"
+        ],
+        "summary": "Get the user's academic schedule",
+        "description": "Returns the AUTH academic-calendar events used to suggest matching rides (R-21).",
+        "operationId": "getSchedule",
+        "responses": {
+          "200": {
+            "description": "Academic schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicSchedule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Academic Schedule"
+        ],
+        "summary": "Synchronise the academic schedule",
+        "description": "Triggers a sync with the AUTH academic calendar through the CalendarAdapter (R-21).",
+        "operationId": "syncSchedule",
+        "responses": {
+          "200": {
+            "description": "Schedule synchronised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcademicSchedule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid session (R-23)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Upstream AUTH calendar service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AuthSSO": {
+        "type": "oauth2",
+        "description": "AUTH SSO (OAuth2) — only verified AUTH members (R-23).",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://sso.auth.gr/oauth/authorize",
+            "tokenUrl": "https://sso.auth.gr/oauth/token",
+            "scopes": {
+              "openid": "AUTH identity",
+              "profile": "Basic profile data"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "Coordinates": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "format": "double"
+          },
+          "lon": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": [
+          "lat",
+          "lon"
+        ]
+      },
+      "SsoLoginRequest": {
+        "type": "object",
+        "required": [
+          "ssoToken"
+        ],
+        "properties": {
+          "ssoToken": {
+            "type": "string",
+            "description": "Token issued by the AUTH SSO service"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "driver",
+                "passenger"
+              ]
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string",
+            "enum": [
+              "MALE",
+              "FEMALE",
+              "OTHER",
+              "UNDISCLOSED"
+            ]
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "float"
+          },
+          "isVerified": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicUser": {
+        "type": "object",
+        "description": "GDPR-filtered public profile (R-27)",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "float"
+          },
+          "isVerified": {
+            "type": "boolean"
+          },
+          "profilePicture": {
+            "type": "string",
+            "format": "uri"
+          },
+          "contactRevealed": {
+            "type": "boolean",
+            "description": "True only after a confirmed mutual booking (R-27)"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          }
+        }
+      },
+      "UserUpdate": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string"
+          },
+          "profilePicture": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      },
+      "SustainabilityStats": {
+        "type": "object",
+        "properties": {
+          "co2Saved": {
+            "type": "number",
+            "format": "float"
+          },
+          "totalDistanceShared": {
+            "type": "number",
+            "format": "float"
+          },
+          "ecoRank": {
+            "type": "string"
+          },
+          "ridesCompleted": {
+            "type": "integer"
+          }
+        }
+      },
+      "RideStatus": {
+        "type": "string",
+        "enum": [
+          "SCHEDULED",
+          "ACTIVE",
+          "COMPLETED",
+          "CANCELED"
+        ]
+      },
+      "Waypoint": {
+        "type": "object",
+        "required": [
+          "stopName",
+          "stopIndex"
+        ],
+        "properties": {
+          "stopName": {
+            "type": "string"
+          },
+          "stopIndex": {
+            "type": "integer"
+          },
+          "coordinates": {
+            "$ref": "#/components/schemas/Coordinates"
+          }
+        }
+      },
+      "Route": {
+        "type": "object",
+        "required": [
+          "startLocation",
+          "endLocation"
+        ],
+        "properties": {
+          "startLocation": {
+            "type": "string"
+          },
+          "endLocation": {
+            "type": "string"
+          },
+          "distanceKm": {
+            "type": "number",
+            "format": "float"
+          },
+          "estimatedDuration": {
+            "type": "integer",
+            "description": "Minutes"
+          },
+          "waypoints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Waypoint"
+            }
+          }
+        }
+      },
+      "Car": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "licensePlate": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer"
+          }
+        }
+      },
+      "Ride": {
+        "type": "object",
+        "properties": {
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "driverId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "car": {
+            "$ref": "#/components/schemas/Car"
+          },
+          "departureDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "availableSeats": {
+            "type": "integer"
+          },
+          "costPerPassenger": {
+            "type": "number",
+            "format": "float"
+          },
+          "womenOnly": {
+            "type": "boolean"
+          },
+          "smokingAllowed": {
+            "type": "boolean"
+          },
+          "petsAllowed": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RideStatus"
+          }
+        }
+      },
+      "RideCreate": {
+        "type": "object",
+        "required": [
+          "route",
+          "departureDateTime",
+          "availableSeats"
+        ],
+        "properties": {
+          "route": {
+            "$ref": "#/components/schemas/Route"
+          },
+          "departureDateTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Must be in the future (S-1)"
+          },
+          "availableSeats": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "costPerPassenger": {
+            "type": "number",
+            "format": "float"
+          },
+          "womenOnly": {
+            "type": "boolean",
+            "default": false
+          },
+          "smokingAllowed": {
+            "type": "boolean",
+            "default": false
+          },
+          "petsAllowed": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "RideUpdate": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RideStatus"
+          },
+          "availableSeats": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "departureDateTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "womenOnly": {
+            "type": "boolean"
+          },
+          "smokingAllowed": {
+            "type": "boolean"
+          },
+          "petsAllowed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RideSearchResults": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ride"
+            }
+          }
+        }
+      },
+      "CostEstimate": {
+        "type": "object",
+        "properties": {
+          "distanceKm": {
+            "type": "number",
+            "format": "float"
+          },
+          "estimatedFuelCost": {
+            "type": "number",
+            "format": "float"
+          },
+          "costPerPassenger": {
+            "type": "number",
+            "format": "float"
+          },
+          "currency": {
+            "type": "string",
+            "default": "EUR"
+          }
+        }
+      },
+      "RideHistoryPage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ride"
+            }
+          }
+        }
+      },
+      "RequestStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "ACCEPTED",
+          "REJECTED"
+        ]
+      },
+      "JoinRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "passengerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "requestStatus": {
+            "$ref": "#/components/schemas/RequestStatus"
+          },
+          "requestTimestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "JoinRequestCreate": {
+        "type": "object",
+        "properties": {
+          "pickupWaypointIndex": {
+            "type": "integer",
+            "description": "Optional preferred pickup point along the route"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "JoinRequestDecision": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "ACCEPT",
+              "REJECT"
+            ]
+          }
+        }
+      },
+      "FavouriteRoute": {
+        "type": "object",
+        "properties": {
+          "favouriteRouteId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "label": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FavouriteRouteCreate": {
+        "type": "object",
+        "required": [
+          "label",
+          "origin",
+          "destination"
+        ],
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string"
+          }
+        }
+      },
+      "Rating": {
+        "type": "object",
+        "properties": {
+          "ratingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reviewerId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reviewedId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RatingCreate": {
+        "type": "object",
+        "required": [
+          "reviewedId",
+          "rideId",
+          "stars"
+        ],
+        "properties": {
+          "reviewedId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stars": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "comment": {
+            "type": "string"
+          }
+        }
+      },
+      "RatingPage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "averageRating": {
+            "type": "number",
+            "format": "float"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rating"
+            }
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reporterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reportedId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "REVIEWED",
+              "RESOLVED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReportCreate": {
+        "type": "object",
+        "required": [
+          "reportedId",
+          "reason"
+        ],
+        "properties": {
+          "reportedId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "transactionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "amount": {
+            "type": "number",
+            "format": "float"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "COMPLETED",
+              "FAILED",
+              "REFUNDED"
+            ]
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TransactionCreate": {
+        "type": "object",
+        "required": [
+          "rideId",
+          "paymentMethod"
+        ],
+        "properties": {
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "joinRequestId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paymentMethod": {
+            "type": "string"
+          }
+        }
+      },
+      "TransactionPage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Transaction"
+            }
+          }
+        }
+      },
+      "Message": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "senderId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MessageCreate": {
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "notificationId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "BOOKING_CONFIRMED",
+              "CANCELED",
+              "NEW_MESSAGE",
+              "PROXIMITY_ALERT"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "unreadCount": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          }
+        }
+      },
+      "LiveLocation": {
+        "type": "object",
+        "properties": {
+          "rideId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LiveLocationUpdate": {
+        "type": "object",
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "format": "double"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ProximityResult": {
+        "type": "object",
+        "properties": {
+          "withinThreshold": {
+            "type": "boolean"
+          },
+          "distanceMeters": {
+            "type": "number",
+            "format": "float"
+          },
+          "thresholdMeters": {
+            "type": "integer",
+            "default": 500
+          }
+        }
+      },
+      "ScheduleEvent": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AcademicSchedule": {
+        "type": "object",
+        "properties": {
+          "scheduleId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastSynced": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleEvent"
+            }
+          }
+        }
+      }
+    }
+  }
+}

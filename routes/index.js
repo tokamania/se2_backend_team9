@@ -9,50 +9,26 @@ import { authenticate } from '../middleware/auth.js';
 import { asyncHandler, NotFoundError } from '../middleware/errorHandler.js';
 import { sendSuccess } from '../utils/responses.js';
 
+// Εισαγωγή του δικού σου Ride Router (Task B3)
+import rideRoutes from './rides.js';
+
 const router = Router();
 
-/**
- * Health check endpoint to verify server availability.
- */
 router.get('/health', (_req, res) => {
-  return sendSuccess(
-    res,
-    {
-      status: 'UP',
-      timestamp: new Date().toISOString(),
-      entitiesLoaded: {
-        users: users.length,
-        rides: rides.length,
-        joinRequests: joinRequests.length
-      }
-    },
-    'UniRide AUTH API is running'
-  );
+  return sendSuccess(res, {
+    status: 'UP',
+    timestamp: new Date().toISOString(),
+    entitiesLoaded: { users: users.length, rides: rides.length, joinRequests: joinRequests.length }
+  }, 'UniRide AUTH API is running');
 });
 
-/**
- * Preview endpoint returning all mock rides (to be extended by Rides router in B3).
- */
-router.get(
-  '/rides',
-  authenticate,
-  asyncHandler(async (_req, res) => {
-    return sendSuccess(res, { count: rides.length, results: rides }, 'Rides retrieved successfully');
-  })
-);
+// Εδώ συνδέουμε το δικό σου αρχείο! Οτιδήποτε ξεκινάει από /rides θα το διαχειρίζεται το routes/rides.js
+router.use('/rides', rideRoutes);
 
-/**
- * Preview endpoint returning the currently authenticated user's profile (to be extended in B4).
- */
-router.get(
-  '/users/me',
-  authenticate,
-  asyncHandler(async (req, res) => {
-    if (!req.user) {
-      throw new NotFoundError('Authenticated user not found');
-    }
-    return sendSuccess(res, req.user, 'User profile retrieved successfully');
-  })
-);
+// Endpoint του Θάνου για τους Users (Θα το φτιάξει ο Γιάννης στο B4)
+router.get('/users/me', authenticate, asyncHandler(async (req, res) => {
+  if (!req.user) throw new NotFoundError('Authenticated user not found');
+  return sendSuccess(res, req.user, 'User profile retrieved successfully');
+}));
 
 export default router;

@@ -34,7 +34,17 @@ export const deleteRide = async (req, res) => {
 };
 
 export const estimateCost = async (req, res) => {
-  const { distanceKm, seats } = req.query;
-  const estimate = await rideService.estimateCost(Number(distanceKm), Number(seats));
+  const { origin, destination, passengers, distanceKm, seats } = req.query;
+  const rawPassengers = passengers ?? seats;
+  const parsedPassengers = rawPassengers !== undefined ? Number(rawPassengers) : 1;
+  const parsedDistance = distanceKm !== undefined ? Number(distanceKm) : undefined;
+
+  const estimate = await rideService.estimateCost({
+    origin,
+    destination,
+    passengers: parsedPassengers,
+    distanceKm: parsedDistance,
+  });
+
   return sendSuccess(res, estimate, 'Υπολογισμός κόστους επιτυχής');
 };

@@ -13,6 +13,10 @@
   },
   "servers": [
     {
+      "url": "http://localhost:5000/api/v1",
+      "description": "Local Development Server"
+    },
+    {
       "url": "https://api.uniride.auth.gr/v1",
       "description": "Production"
     },

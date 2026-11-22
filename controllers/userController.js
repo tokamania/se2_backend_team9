@@ -38,11 +38,11 @@ export const deleteFavouriteRoute = async (req, res) => {
 };
 
 export const getUserRatings = async (req, res) => {
-  const userRatings = await userService.getUserRatings(req.params.userId);
+  const userRatings = await userService.getUserRatings(req.params.userId, req.query);
   return sendSuccess(res, userRatings, 'Αξιολογήσεις χρήστη ανακτήθηκαν επιτυχώς');
 };
 
 export const listNotifications = async (req, res) => {
-  const notifs = await userService.getMyNotifications(req.user.userId);
+  const notifs = await userService.getMyNotifications(req.user.userId, req.query);
   return sendSuccess(res, notifs, 'Ειδοποιήσεις ανακτήθηκαν επιτυχώς');
 };

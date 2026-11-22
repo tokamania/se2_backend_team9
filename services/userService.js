@@ -3,8 +3,10 @@
  * @module services/userService
  */
 
-import { users, favouriteRoutes, ratings, notifications, joinRequests, getNextId } from '../models/mockData.js';
+import { users, rides, favouriteRoutes, ratings, notifications, joinRequests, getNextId } from '../models/mockData.js';
+import { REQUEST_STATUS } from '../config/constants.js';
 import { NotFoundError, ValidationError, ForbiddenError } from '../middleware/errorHandler.js';
+import { paginate, parsePagination } from '../utils/helpers.js';
 
 /**
  * Retrieves the full profile of the authenticated user.
@@ -60,15 +62,20 @@ export const getUserById = async (targetUserId, requesterId) => {
   const user = users.find((u) => u.userId === Number(targetUserId));
   if (!user) throw new NotFoundError(`Δεν βρέθηκε χρήστης με ID ${targetUserId}`);
 
-  // GDPR check (R-27): Sharing accepted booking?
-  const hasAcceptedBooking = joinRequests.some(
-    (req) =>
-      req.requestStatus === 'ACCEPTED' &&
-      ((req.passengerId === requesterId && user.userId === Number(targetUserId)) ||
-       (req.passengerId === Number(targetUserId) && requesterId === user.userId))
-  );
+  // GDPR check (R-27): contact details only between the driver of a ride and a
+  // passenger whose request for THAT ride was accepted (in either direction).
+  const target = user.userId;
+  const hasAcceptedBooking = joinRequests.some((req) => {
+    if (req.requestStatus !== REQUEST_STATUS.ACCEPTED) return false;
+    const ride = rides.find((r) => r.rideId === req.rideId);
+    if (!ride) return false;
+    return (
+      (req.passengerId === requesterId && ride.driverId === target) ||
+      (req.passengerId === target && ride.driverId === requesterId)
+    );
+  });
 
-  if (requesterId === user.userId || hasAcceptedBooking) {
+  if (requesterId === target || hasAcceptedBooking) {
     return {
       userId: user.userId,
       fullName: `${user.firstName} ${user.lastName}`,
@@ -77,8 +84,7 @@ export const getUserById = async (targetUserId, requesterId) => {
       profilePicture: user.profilePicture,
       contactRevealed: true,
       phone: user.phone,
-      email: user.email,
-      roles: user.roles
+      email: user.email
     };
   }
 
@@ -150,21 +156,38 @@ export const deleteFavouriteRoute = async (favouriteRouteId, userId) => {
 };
 
 /**
- * Lists ratings and reviews received by a user.
+ * Lists ratings received by a user, paginated (Swagger: RatingPage).
  *
- * @param {number} userId - Target user ID
- * @returns {Promise<Array<Object>>} Ratings list
+ * @param {number|string} userId - Target user ID
+ * @param {Object} [query] - req.query with optional page, pageSize
+ * @returns {Promise<{page: number, pageSize: number, total: number, averageRating: number|null, items: Array<Object>}>}
  */
-export const getUserRatings = async (userId) => {
-  return ratings.filter((r) => r.reviewedId === Number(userId));
+export const getUserRatings = async (userId, query = {}) => {
+  const user = users.find((u) => u.userId === Number(userId));
+  if (!user) throw new NotFoundError(`Δεν βρέθηκε χρήστης με ID ${userId}`);
+
+  const pagination = parsePagination(query);
+  const received = ratings.filter((r) => r.reviewedId === user.userId);
+
+  return { ...paginate(received, pagination), averageRating: user.averageRating ?? null };
 };
 
 /**
- * Lists notifications for the authenticated user.
+ * Lists notifications of the authenticated user, newest first, paginated
+ * (Swagger: NotificationPage).
  *
  * @param {number} userId - Current user ID
- * @returns {Promise<Array<Object>>} Notifications list
+ * @param {Object} [query] - req.query with optional unreadOnly, page, pageSize
+ * @returns {Promise<{page: number, pageSize: number, total: number, unreadCount: number, items: Array<Object>}>}
  */
-export const getMyNotifications = async (userId) => {
-  return notifications.filter((n) => n.userId === userId);
+export const getMyNotifications = async (userId, query = {}) => {
+  const pagination = parsePagination(query);
+  const mine = notifications
+    .filter((n) => n.userId === userId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  const unreadCount = mine.filter((n) => !n.isRead).length;
+  const list = query.unreadOnly === 'true' ? mine.filter((n) => !n.isRead) : mine;
+
+  return { ...paginate(list, pagination), unreadCount };
 };

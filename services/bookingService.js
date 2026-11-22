@@ -4,7 +4,7 @@
  */
 
 import { joinRequests, rides, notifications, ratings, users, getNextId } from '../models/mockData.js';
-import { REQUEST_STATUS } from '../config/constants.js';
+import { REQUEST_STATUS, RIDE_STATUS } from '../config/constants.js';
 import { containsBannedWords } from '../utils/validators.js';
 import { ValidationError, NotFoundError, ForbiddenError, ConflictError, UnprocessableEntityError } from '../middleware/errorHandler.js';
 
@@ -130,29 +130,68 @@ export const cancelJoinRequest = async (requestId, passengerId) => {
 };
 
 /**
- * Submits a rating for another user.
+ * Checks whether a user took part in a ride: as its driver or as a passenger
+ * whose join request was accepted.
+ *
+ * @param {Object} ride
+ * @param {number} userId
+ * @returns {boolean}
+ */
+const tookPartInRide = (ride, userId) =>
+  ride.driverId === userId ||
+  joinRequests.some(
+    (req) => req.rideId === ride.rideId && req.passengerId === userId && req.requestStatus === REQUEST_STATUS.ACCEPTED
+  );
+
+/**
+ * Submits a rating for another participant of a completed ride (R-18, S-3).
+ * Swagger POST /ratings: 400 invalid input, 403 not allowed to rate, 422 banned words.
+ * On success the reviewed user's averageRating is recalculated.
  */
 export const submitRating = async (reviewerId, ratingData) => {
   const { reviewedId, rideId, stars, comment } = ratingData || {};
+  const starsNumber = Number(stars);
 
-  if (!reviewedId || !stars || Number(stars) < 1 || Number(stars) > 5) {
-    throw new ValidationError('Απαιτούνται reviewedId και αστέρια από 1 έως 5.');
+  if (!reviewedId || !rideId || !Number.isInteger(starsNumber) || starsNumber < 1 || starsNumber > 5) {
+    throw new ValidationError('Απαιτούνται reviewedId, rideId και αστέρια (ακέραιος από 1 έως 5).');
   }
 
   if (containsBannedWords(comment)) {
     throw new UnprocessableEntityError('Το σχόλιο περιέχει απαγορευμένες εκφράσεις (S-3).');
   }
 
+  const targetId = Number(reviewedId);
+  const ride = rides.find((r) => r.rideId === Number(rideId));
+
+  if (!ride || ride.status !== RIDE_STATUS.COMPLETED) {
+    throw new ForbiddenError('Μπορείτε να αξιολογήσετε μόνο μετά την ολοκλήρωση της διαδρομής.');
+  }
+  if (targetId === reviewerId) {
+    throw new ForbiddenError('Δεν μπορείτε να αξιολογήσετε τον εαυτό σας.');
+  }
+  if (!tookPartInRide(ride, reviewerId) || !tookPartInRide(ride, targetId)) {
+    throw new ForbiddenError('Μόνο συμμετέχοντες της ίδιας διαδρομής μπορούν να αξιολογήσουν ο ένας τον άλλον.');
+  }
+
   const newRating = {
     ratingId: getNextId(ratings, 'ratingId'),
     reviewerId,
-    reviewedId: Number(reviewedId),
-    rideId: rideId ? Number(rideId) : null,
-    stars: Number(stars),
+    reviewedId: targetId,
+    rideId: ride.rideId,
+    stars: starsNumber,
     comment: comment?.trim() || '',
     createdAt: new Date().toISOString()
   };
 
   ratings.push(newRating);
+
+  // Swagger 201: "Rating submitted; target average updated"
+  const reviewed = users.find((u) => u.userId === targetId);
+  if (reviewed) {
+    const received = ratings.filter((r) => r.reviewedId === targetId);
+    const average = received.reduce((sum, r) => sum + r.stars, 0) / received.length;
+    reviewed.averageRating = Number(average.toFixed(1));
+  }
+
   return newRating;
 };

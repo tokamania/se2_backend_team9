@@ -17,8 +17,14 @@ export const listRideJoinRequests = async (req, res) => {
   return sendSuccess(res, requests, 'Οι αιτήσεις της διαδρομής ανακτήθηκαν επιτυχώς');
 };
 
+/** Swagger JoinRequestDecision: { decision: "ACCEPT" | "REJECT" } → stored request status. */
+const DECISION_TO_STATUS = { ACCEPT: 'ACCEPTED', REJECT: 'REJECTED' };
+
 export const decideJoinRequest = async (req, res) => {
-  const updatedRequest = await bookingService.decideJoinRequest(req.params.requestId, req.user.userId, req.body?.status);
+  const { decision, status } = req.body ?? {};
+  // Swagger body uses `decision`; the older `status` field is still accepted for compatibility.
+  const requestedStatus = decision !== undefined ? DECISION_TO_STATUS[String(decision).toUpperCase()] : status;
+  const updatedRequest = await bookingService.decideJoinRequest(req.params.requestId, req.user.userId, requestedStatus);
   return sendSuccess(res, updatedRequest, 'Η αίτηση ενημερώθηκε επιτυχώς');
 };
 

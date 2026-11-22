@@ -35,9 +35,18 @@ try {
 // Interactive Swagger Documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
-// Mount API routes under /api/v1 (and /v1 alias matching OpenAPI server base path)
+// Mount API routes under /api/v1 and /v1
 app.use('/api/v1', apiRoutes);
 app.use('/v1', apiRoutes);
+
+// Root greeting
+app.get('/', (_req, res) => {
+  res.json({
+    message: 'Welcome to UniRide AUTH API Backend!',
+    documentation: '/api-docs',
+    health: '/api/v1/health'
+  });
+});
 
 // 404 handler for undefined routes
 app.use((req, _res, next) => {

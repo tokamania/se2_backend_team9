@@ -27,15 +27,15 @@ export const authenticate = async (req, _res, next) => {
 
     let resolvedUserId = 1;
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
+    if (customUserId) {
+      resolvedUserId = Number(customUserId);
+    } else if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.slice(7).trim();
       const session = sessions.find((s) => s.sessionId === token);
       if (!session) {
         throw new UnauthorizedError();
       }
       resolvedUserId = session.userId;
-    } else if (customUserId) {
-      resolvedUserId = Number(customUserId);
     }
 
     const user = users.find((u) => u.userId === resolvedUserId);

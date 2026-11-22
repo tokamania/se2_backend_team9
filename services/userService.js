@@ -69,7 +69,17 @@ export const getUserById = async (targetUserId, requesterId) => {
   );
 
   if (requesterId === user.userId || hasAcceptedBooking) {
-    return user;
+    return {
+      userId: user.userId,
+      fullName: `${user.firstName} ${user.lastName}`,
+      averageRating: user.averageRating,
+      isVerified: user.isVerified,
+      profilePicture: user.profilePicture,
+      contactRevealed: true,
+      phone: user.phone,
+      email: user.email,
+      roles: user.roles
+    };
   }
 
   // Δημόσια GDPR-safe προβολή

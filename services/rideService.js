@@ -73,9 +73,8 @@ export const searchRides = async (filters) => {
       r.route?.startLocation?.toLowerCase().includes(filters.origin.toLowerCase())
     );
   }
-  if (filters.womenOnly !== undefined) {
-    const isWomenOnly = filters.womenOnly === 'true';
-    filteredRides = filteredRides.filter((r) => r.womenOnly === isWomenOnly);
+if (filters.womenOnly === 'true' || filters.womenOnly === true) {
+    filteredRides = filteredRides.filter((r) => r.womenOnly === true);
   }
   if (filters.date) {
     filteredRides = filteredRides.filter((r) =>
@@ -112,7 +111,6 @@ export const updateRide = async (rideId, updateData, userId) => {
     throw new ValidationError('Απαιτούνται έγκυρα δεδομένα για ενημέρωση.');
   }
 
-  // Αφαιρούμε προστατευμένα πεδία ώστε να μην αλλάζουν από το PUT
   const { rideId: _ignoredRideId, driverId: _ignoredDriverId, ...safeUpdates } = updateData;
 
   if (safeUpdates.route !== undefined) {
@@ -140,6 +138,15 @@ export const updateRide = async (rideId, updateData, userId) => {
       throw new ValidationError('Το πεδίο availableSeats πρέπει να είναι μη αρνητικός ακέραιος.');
     }
     safeUpdates.availableSeats = Number(safeUpdates.availableSeats);
+  }
+
+  if (safeUpdates.status !== undefined) {
+    const allowedStatuses = ['SCHEDULED', 'ACTIVE', 'COMPLETED', 'CANCELED'];
+    if (!allowedStatuses.includes(safeUpdates.status)) {
+      throw new ValidationError(
+        `Μη έγκυρο status. Επιτρεπόμενες τιμές: ${allowedStatuses.join(', ')}.`
+      );
+    }
   }
 
   rides[rideIndex] = { ...rides[rideIndex], ...safeUpdates };
@@ -186,12 +193,13 @@ export const estimateCost = async ({ origin, destination, passengers = 1, distan
     FUEL_CONSTANTS.FUEL_PRICE_EUR_PER_LITER;
   const costPerPassenger = totalCost / passengers;
 
-  return {
+ return {
     origin: origin?.trim() || null,
     destination: destination?.trim() || null,
     distanceKm: Number(resolvedDistance),
     passengers,
-    totalFuelCostEur: Number(totalCost.toFixed(2)),
+    estimatedFuelCost: Number(totalCost.toFixed(2)),
     costPerPassenger: Number(costPerPassenger.toFixed(2)),
+    currency: 'EUR',
   };
 };

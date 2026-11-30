@@ -6,6 +6,23 @@
 
 import { RIDE_STATUS, REQUEST_STATUS } from '../config/constants.js';
 
+/**
+ * Builds an ISO date-time relative to today (UTC), so the mock data never goes stale:
+ * upcoming rides stay in the future and completed ones stay in the past.
+ * The dates are computed once, when the server starts.
+ *
+ * @param {number} daysFromToday - Day offset from today (negative = past)
+ * @param {number} hours - UTC hour (0-23)
+ * @param {number} [minutes=0] - Minutes (0-59)
+ * @returns {string} ISO 8601 date-time string
+ */
+const relativeDate = (daysFromToday, hours, minutes = 0) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + daysFromToday);
+  date.setUTCHours(hours, minutes, 0, 0);
+  return date.toISOString();
+};
+
 /** @type {Array<Object>} */
 export const users = [
   {
@@ -64,19 +81,19 @@ export const sessions = [
     sessionId: 'mock-auth-sso-token-1',
     userId: 1,
     roles: ['driver', 'passenger'],
-    expiresAt: '2026-12-31T23:59:59.000Z'
+    expiresAt: relativeDate(90, 23, 59)
   },
   {
     sessionId: 'mock-auth-sso-token-2',
     userId: 2,
     roles: ['driver', 'passenger'],
-    expiresAt: '2026-12-31T23:59:59.000Z'
+    expiresAt: relativeDate(90, 23, 59)
   },
   {
     sessionId: 'mock-auth-sso-token-3',
     userId: 3,
     roles: ['passenger'],
-    expiresAt: '2026-12-31T23:59:59.000Z'
+    expiresAt: relativeDate(90, 23, 59)
   }
 ];
 
@@ -101,7 +118,7 @@ export const rides = [
       licensePlate: 'NKA-4521',
       capacity: 4
     },
-    departureDateTime: '2026-11-25T08:30:00.000Z',
+    departureDateTime: relativeDate(1, 8, 30), // tomorrow
     availableSeats: 2,
     costPerPassenger: 1.5,
     womenOnly: false,
@@ -128,7 +145,7 @@ export const rides = [
       licensePlate: 'NKB-8890',
       capacity: 4
     },
-    departureDateTime: '2026-11-25T10:30:00.000Z',
+    departureDateTime: relativeDate(1, 10, 30), // tomorrow
     availableSeats: 3,
     costPerPassenger: 2.2,
     womenOnly: true,
@@ -152,7 +169,7 @@ export const rides = [
       licensePlate: 'NKA-4521',
       capacity: 4
     },
-    departureDateTime: '2026-11-15T09:00:00.000Z',
+    departureDateTime: relativeDate(-15, 9, 0), // completed, 15 days ago
     availableSeats: 2,
     costPerPassenger: 1.8,
     womenOnly: false,
@@ -171,7 +188,7 @@ export const joinRequests = [
     pickupWaypointIndex: 0,
     message: 'Hi! Can you pick me up right outside Kamara?',
     requestStatus: REQUEST_STATUS.ACCEPTED,
-    requestTimestamp: '2026-11-17T12:00:00.000Z'
+    requestTimestamp: relativeDate(-1, 12, 0)
   },
   {
     requestId: 202,
@@ -180,7 +197,7 @@ export const joinRequests = [
     pickupWaypointIndex: 1,
     message: 'Joining from Kalamaria stop!',
     requestStatus: REQUEST_STATUS.PENDING,
-    requestTimestamp: '2026-11-17T14:15:00.000Z'
+    requestTimestamp: relativeDate(-1, 14, 15)
   },
   {
     requestId: 203,
@@ -189,7 +206,7 @@ export const joinRequests = [
     pickupWaypointIndex: 0,
     message: 'Going to morning lecture.',
     requestStatus: REQUEST_STATUS.ACCEPTED,
-    requestTimestamp: '2026-11-14T18:00:00.000Z'
+    requestTimestamp: relativeDate(-16, 18, 0)
   }
 ];
 
@@ -202,7 +219,7 @@ export const ratings = [
     rideId: 103,
     stars: 5,
     comment: 'Very punctual driver and smooth ride to campus!',
-    createdAt: '2026-11-15T10:00:00.000Z'
+    createdAt: relativeDate(-15, 10, 0)
   }
 ];
 
@@ -214,7 +231,7 @@ export const notifications = [
     type: 'BOOKING_CONFIRMED',
     message: 'Your join request for ride #101 (Kamara -> AUTH Campus) was accepted.',
     isRead: false,
-    createdAt: '2026-11-17T12:05:00.000Z'
+    createdAt: relativeDate(-1, 12, 5)
   },
   {
     notificationId: 402,
@@ -222,7 +239,7 @@ export const notifications = [
     type: 'BOOKING_CONFIRMED',
     message: 'Elena Dimitriou requested to join your ride #102.',
     isRead: false,
-    createdAt: '2026-11-17T14:15:00.000Z'
+    createdAt: relativeDate(-1, 14, 15)
   }
 ];
 
@@ -234,7 +251,7 @@ export const favouriteRoutes = [
     label: 'Home to Polytechnic School',
     origin: 'Kamara',
     destination: 'AUTH Campus',
-    createdAt: '2026-11-10T09:00:00.000Z'
+    createdAt: relativeDate(-20, 9, 0)
   }
 ];
 
@@ -243,14 +260,14 @@ export const academicSchedules = [
   {
     scheduleId: 601,
     userId: 1,
-    lastSynced: '2026-11-17T08:00:00.000Z',
+    lastSynced: relativeDate(-1, 8, 0),
     events: [
       {
         eventId: 1,
         title: 'Software Engineering II',
         location: 'AUTH Campus - Building D',
-        startTime: '2026-11-25T09:00:00.000Z',
-        endTime: '2026-11-25T11:00:00.000Z'
+        startTime: relativeDate(1, 9, 0),
+        endTime: relativeDate(1, 11, 0)
       }
     ]
   }

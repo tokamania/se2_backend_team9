@@ -34,6 +34,41 @@ npm start                   # ή: npm run dev (αυτόματο restart με nod
 
 > Τα δεδομένα ζουν στη μνήμη: κάθε restart του server τα επαναφέρει στην αρχική τους κατάσταση.
 
+## Tests
+
+[AVA](https://github.com/avajs/ava) για τα tests, [c8](https://github.com/bcoe/c8) για το coverage
+και [got](https://github.com/sindresorhus/got) για τα HTTP requests (όπως στο Εργαστήριο 6).
+
+```bash
+npm test        # τρέχει όλα τα tests/**/*.test.js και τυπώνει πίνακα coverage
+```
+
+Η αναλυτική αναφορά coverage γράφεται στο `coverage/index.html` (δεν ανεβαίνει στο git).
+Στόχος του 2ου παραδοτέου: **% Lines (All files) ≥ 80%**.
+
+Για νέο αρχείο test, χρησιμοποιήστε τα κοινά hooks του `tests/setup.js`:
+
+```js
+import test from 'ava';
+import { startServer, stopServer } from './setup.js';
+
+test.before(startServer);
+test.after.always(stopServer);
+
+test('GET /api/v1/rides/search returns 200', async (t) => {
+  const { statusCode, body } = await t.context.got('api/v1/rides/search');
+  t.is(statusCode, 200);
+  t.true(body.success);
+});
+```
+
+- Το `t.context.got` δεν πετάει exception σε 4xx/5xx, οπότε ελέγχετε κατευθείαν το `statusCode`.
+- Κάθε αρχείο test τρέχει σε δικό του process, με φρέσκα mock δεδομένα.
+- Μέσα στο ίδιο αρχείο τα tests τρέχουν παράλληλα: για tests που αλλάζουν δεδομένα
+  (POST/PUT/DELETE) χρησιμοποιήστε `test.serial`.
+- Κάθε μέλος γράφει σε δικό του αρχείο (π.χ. `tests/rides.test.js`, `tests/users.test.js`)
+  για να αποφεύγονται τα conflicts.
+
 ## Αυθεντικοποίηση (mock AUTH SSO – R-23)
 
 Δεν υπάρχει πραγματικό login. Ο χρήστης ορίζεται ανά request με έναν από τους τρόπους:

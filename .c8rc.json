@@ -1,0 +1,6 @@
+{
+  "all": true,
+  "include": ["**/*.js"],
+  "exclude": ["tests/**", "coverage/**", "node_modules/**"],
+  "reporter": ["text", "html"]
+}

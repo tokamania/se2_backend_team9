@@ -208,7 +208,7 @@ test('responses helpers build standard envelopes with defaults', (t) => {
   });
 
   const errRes = createMockRes();
-  sendError(errRes, 'Something went wrong');
+  sendError(errRes, { message: 'Something went wrong' });
   t.is(errRes.statusCode, 500);
   t.deepEqual(errRes.body, {
     success: false,

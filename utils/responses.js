@@ -26,25 +26,31 @@ export const sendSuccess = (res, data, message = 'Operation successful', statusC
 /**
  * Sends a standardized error JSON response.
  *
+ * The error fields are grouped in one options object, so callers name each value
+ * explicitly and the function keeps a short parameter list.
+ *
  * @param {import('express').Response} res - Express response object
- * @param {string} message - Human-readable error summary
- * @param {number} [statusCode=500] - HTTP status code
- * @param {string} [errorCode='INTERNAL_ERROR'] - Machine-readable error identifier
- * @param {*} [details=null] - Optional validation or debug details
+ * @param {Object} options - Error description
+ * @param {string} options.message - Human-readable error summary
+ * @param {number} [options.statusCode=500] - HTTP status code
+ * @param {string} [options.code='INTERNAL_ERROR'] - Machine-readable error identifier
+ * @param {*} [options.details=null] - Optional validation or debug details
  * @returns {import('express').Response} Express JSON response
  */
 export const sendError = (
   res,
-  message,
-  statusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR,
-  errorCode = 'INTERNAL_ERROR',
-  details = null
+  {
+    message,
+    statusCode = HTTP_STATUS.INTERNAL_SERVER_ERROR,
+    code = 'INTERNAL_ERROR',
+    details = null
+  }
 ) => {
   return res.status(statusCode).json({
     success: false,
     data: null,
     error: {
-      code: errorCode,
+      code,
       details
     },
     message

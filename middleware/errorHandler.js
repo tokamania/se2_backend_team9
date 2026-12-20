@@ -83,18 +83,26 @@ export const asyncHandler = (fn) => (req, res, next) => {
  */
 export const errorHandler = (err, req, res, _next) => {
   if (err instanceof ApiError) {
-    return sendError(res, err.message, err.statusCode, err.code, err.details);
+    return sendError(res, {
+      message: err.message,
+      statusCode: err.statusCode,
+      code: err.code,
+      details: err.details,
+    });
   }
 
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
-    return sendError(res, 'Malformed JSON request body', HTTP_STATUS.BAD_REQUEST, 'INVALID_JSON');
+    return sendError(res, {
+      message: 'Malformed JSON request body',
+      statusCode: HTTP_STATUS.BAD_REQUEST,
+      code: 'INVALID_JSON',
+    });
   }
 
   console.error('[Unhandled Error]', err);
-  return sendError(
-    res,
-    err.message || 'Internal server error',
-    HTTP_STATUS.INTERNAL_SERVER_ERROR,
-    'INTERNAL_SERVER_ERROR'
-  );
+  return sendError(res, {
+    message: err.message || 'Internal server error',
+    statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+    code: 'INTERNAL_SERVER_ERROR',
+  });
 };

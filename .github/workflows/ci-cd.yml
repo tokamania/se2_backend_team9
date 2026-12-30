@@ -25,9 +25,51 @@ jobs:
       - name: Run tests
         run: npm test
 
+  performance:
+    name: k6 Performance Tests
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Start backend and run k6 tests
+        env:
+          PORT: '5000'
+          API_PREFIX: '/api/v1'
+          BASE_URL: 'http://127.0.0.1:5000'
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          echo "Waiting for backend on $BASE_URL/api/v1/health..."
+          for i in $(seq 1 30); do
+            if curl -sf "$BASE_URL/api/v1/health" > /dev/null; then
+              echo "Backend is ready!"
+              break
+            fi
+            sleep 1
+          done
+
+          curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
+
+          k6 run tests/k6/smoke.js
+
   cd:
     name: Deploy to Render
-    needs: ci
+    needs: [ci, performance]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:

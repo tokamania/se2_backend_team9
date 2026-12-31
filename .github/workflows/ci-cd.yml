@@ -66,10 +66,22 @@ jobs:
           curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
 
           k6 run tests/k6/smoke.js
-          for vus in 10 100 1000 2000; do
-            echo "================ LOAD PROBE: ${vus} VUs ================"
-            VUS=$vus HOLD_DURATION=10s k6 run tests/k6/ride-details-load.js || true
+       rm -f /tmp/all_summaries.txt
+          for vus in 4000 6000 8000 10000; do
+            echo "================ LOAD PROBE: ${vus} VUs ================" >> /tmp/all_summaries.txt
+            set +e
+            VUS=$vus HOLD_DURATION=10s k6 run tests/k6/ride-details-load.js > /tmp/k6_${vus}.log 2>&1
+            EXIT_CODE=$?
+            set -e
+            tail -n 35 /tmp/k6_${vus}.log >> /tmp/all_summaries.txt
+            echo ">>> PROBE ${vus} VUs EXIT_CODE=${EXIT_CODE}" >> /tmp/all_summaries.txt
+            if [ $EXIT_CODE -ne 0 ]; then
+              echo ">>> BROKE AT ${vus} VUs - stopping sweep" >> /tmp/all_summaries.txt
+              break
+            fi
           done
+          echo "================ ALL PROBE SUMMARIES ================"
+          cat /tmp/all_summaries.txt
 
   cd:
     name: Deploy to Render

@@ -145,3 +145,37 @@ utils/         απαντήσεις (envelope), validators, helpers (pagination)
 app.js         ρύθμιση Express & middleware
 server.js      εκκίνηση του server
 ```
+
+## Performance Testing (k6)
+
+Οι έλεγχοι απόδοσης (Dynamic Testing) υλοποιούνται με το **k6** στον φάκελο `tests/k6/` και τρέχουν στο CI/CD pipeline (`.github/workflows/ci-cd.yml`, job `performance`). Στοχεύουν **αποκλειστικά** το Backend API που σηκώνεται στον GitHub runner (`http://127.0.0.1:5000`) και **ποτέ** το deployment στο Render, λόγω των ορίων bandwidth του free plan.
+
+### Επιλεγμένα Routes
+
+Επιλέχθηκαν δύο read-only (`GET`) endpoints με πραγματική λογική (τα επαναλαμβανόμενα requests δεν αλλοιώνουν τα mock δεδομένα στη μνήμη και εκτελούνται με τον default mock user χωρίς auth headers):
+
+| Ρόλος | Endpoint (σχετικό με `/api/v1`) | Είδος Tests | Σχέση με ΜΛΑ | Υπεύθυνος / Task |
+|---|---|---|---|---|
+| **Route A** | `GET /rides/search?origin=Kalamaria` | Load & Spike | **R-24** (αναζήτηση/φιλτράρισμα), **R-25** | `AthThanos` (7.3) |
+| **Route B** | `GET /rides/101` | Load & Spike | **R-25** (αξιοπιστία υπό φορτίο) | `MitsosMav` (7.4) |
+
+> Το `tests/k6/smoke.js` (`GET /api/v1/health`) χρησιμοποιείται για τον αρχικό έλεγχο λειτουργίας του k6 job στο CI (Task 7.1).
+
+### Μη-Λειτουργικές Απαιτήσεις (ΜΛΑ) & k6 Thresholds
+
+Με βάση τις καταγεγραμμένες ΜΛΑ του project (`R-23`–`R-27`):
+
+| ΜΛΑ / Πηγή | Στόχος | Threshold στο k6 | Σημείωση |
+|---|---|---|---|
+| **R-24** – Χρόνος απόκρισης (Load) | Το 95% των αποκρίσεων σε `< 500 ms` | `http_req_duration: ['p(95)<500']` | Αφήνει περιθώριο για δίκτυο & frontend ώστε το σύνολο να μένει κάτω από 1 s |
+| **R-24** – Χρόνος απόκρισης (Spike) | Το 95% των αποκρίσεων σε `< 1000 ms` | `http_req_duration: ['p(95)<1000']` | Καλύπτει το όριο του 1 s υπό απότομη αιχμή |
+| **R-25** – Ποσοστό σφαλμάτων | `< 1%` αποτυχημένα HTTP αιτήματα | `http_req_failed: ['rate<0.01']` | Προσέγγιση της διαθεσιμότητας 99% σε συνθήκες αιχμής |
+| **R-25** – Ορθότητα απόκρισης | `> 99%` αποκρίσεις με HTTP `200` και `success: true` | `checks: ['rate>0.99']` | Έλεγχος του κοινού response envelope του API |
+| **Ταυτόχρονοι χρήστες (VUs)** | Σταθερό φορτίο (Load) & αιχμή (Spike) κάτω από το όριο του runner | `stages` / `vus` στο **~80%** του μετρημένου ορίου | Η ακριβής τιμή VUs προκύπτει από τις μετρήσεις των Tasks 7.3 & 7.4 |
+
+Οι υπόλοιπες ΜΛΑ (`R-23` AUTH SSO, `R-26` responsive UI, `R-27` GDPR) δεν αφορούν performance testing του backend και καλύπτονται από το auth middleware, το frontend και τα AVA tests αντίστοιχα. Σε περίπτωση που κάποιο threshold δεν ικανοποιείται στον runner, μειώνεται ο αριθμός VUs αντί να τροποποιηθεί ο κώδικας της εφαρμογής.
+
+### Τοπική εκτέλεση
+
+1. Ξεκίνα το backend: `npm start`
+2. Σε δεύτερο τερματικό, τρέξε το script (π.χ. `k6 run tests/k6/smoke.js`).

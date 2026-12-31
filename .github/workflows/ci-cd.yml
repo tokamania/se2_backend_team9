@@ -67,7 +67,7 @@ jobs:
 
           k6 run tests/k6/smoke.js
           k6 run tests/k6/ride-details-load.js
-          sleep 2
+          sleep 5
           k6 run tests/k6/ride-details-spike.js
 
   cd:

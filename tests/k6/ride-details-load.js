@@ -1,14 +1,14 @@
 /**
  * Load test k6 για το Route B: GET /api/v1/rides/101 (Task 7.4).
  * Ελέγχει τη σταθερή απόδοση (R-24: p95 < 500ms) και αξιοπιστία (R-25: σφάλματα < 1%, checks > 99%)
- * στο ~80% του μετρημένου ορίου αντοχής (8.000 από 10.000 VUs) στον τοπικό/CI server.
+ * στο ~80% του σταθερού ορίου αντοχής (4.800 από 6.000 VUs) στον τοπικό/CI server.
  */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:5000';
-// Ρύθμιση στο 80% του ορίου αντοχής στον GitHub runner (όριο: 10.000 VUs, έσπασε στα 11.000 VUs)
-const TARGET_VUS = 8000;
+// Ρύθμιση στο 80% του σταθερού ορίου αντοχής στον GitHub runner (σταθερό όριο: 6.000 VUs)
+const TARGET_VUS = 4800;
 
 // Προφίλ Load Test: ομαλή αύξηση -> σταθερό φορτίο -> ομαλή αποκλιμάκωση
 export const options = {

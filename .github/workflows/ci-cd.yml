@@ -66,38 +66,9 @@ jobs:
           curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
 
           k6 run tests/k6/smoke.js
-
-          rm -f /tmp/all_summaries.txt
-          for vus in 11000 12000 13000 14000 16000; do
-            echo "================ LOAD PROBE: ${vus} VUs ================" >> /tmp/all_summaries.txt
-            set +e
-            VUS=$vus HOLD_DURATION=10s k6 run tests/k6/ride-details-load.js > /tmp/k6_load_${vus}.log 2>&1
-            EXIT_CODE=$?
-            set -e
-            grep -E "rate>|p\(95\)|rate<|http_req_duration|http_req_failed|checks_succeeded|vus_max" /tmp/k6_load_${vus}.log >> /tmp/all_summaries.txt || tail -n 15 /tmp/k6_load_${vus}.log >> /tmp/all_summaries.txt
-            echo ">>> LOAD ${vus} VUs EXIT_CODE=${EXIT_CODE}" >> /tmp/all_summaries.txt
-            if [ $EXIT_CODE -ne 0 ]; then
-              echo ">>> LOAD BROKE AT ${vus} VUs" >> /tmp/all_summaries.txt
-              break
-            fi
-          done
-
-          for vus in 6000 8000 10000 12000 14000; do
-            echo "================ SPIKE PROBE: ${vus} VUs ================" >> /tmp/all_summaries.txt
-            set +e
-            VUS=$vus k6 run tests/k6/ride-details-spike.js > /tmp/k6_spike_${vus}.log 2>&1
-            EXIT_CODE=$?
-            set -e
-            grep -E "rate>|p\(95\)|rate<|http_req_duration|http_req_failed|checks_succeeded|vus_max" /tmp/k6_spike_${vus}.log >> /tmp/all_summaries.txt || tail -n 15 /tmp/k6_spike_${vus}.log >> /tmp/all_summaries.txt
-            echo ">>> SPIKE ${vus} VUs EXIT_CODE=${EXIT_CODE}" >> /tmp/all_summaries.txt
-            if [ $EXIT_CODE -ne 0 ]; then
-              echo ">>> SPIKE BROKE AT ${vus} VUs" >> /tmp/all_summaries.txt
-              break
-            fi
-          done
-
-          echo "================ ALL PROBE SUMMARIES ================"
-          cat /tmp/all_summaries.txt
+          k6 run tests/k6/ride-details-load.js
+          sleep 2
+          k6 run tests/k6/ride-details-spike.js
 
   cd:
     name: Deploy to Render

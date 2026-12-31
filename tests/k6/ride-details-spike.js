@@ -1,14 +1,14 @@
 /**
  * Spike test k6 για το Route B: GET /api/v1/rides/101 (Task 7.4).
  * Ελέγχει τη συμπεριφορά του API σε απότομη αιχμή κίνησης και την επαναφορά του,
- * με βάση τις ΜΛΑ (R-24: p95 < 1000ms, R-25: σφάλματα < 1%, checks > 99%).
+ * στο ~80% του μετρημένου ορίου αιχμής (4.800 από 6.000 VUs), με τα thresholds των ΜΛΑ.
  */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:5000';
-// Προσωρινή παραμετροποίηση αιχμής VUs για την εύρεση ορίου αντοχής στον GitHub runner
-const SPIKE_VUS = Number(__ENV.VUS) || 100;
+// Ρύθμιση στο 80% του ορίου αιχμής στον GitHub runner (όριο: 6.000 VUs, έσπασε στα 8.000 VUs)
+const SPIKE_VUS = 4800;
 
 // Προφίλ Spike Test: χαμηλό baseline -> απότομη άνοδος -> σύντομη αιχμή -> απότομη πτώση & ανάκαμψη
 export const options = {
@@ -26,7 +26,7 @@ export const options = {
   },
 };
 
-// Ασφαλής έλεγχος του JSON envelope χωρίς exception αν αποτύχει η σύνδεση
+// Ασφαλής έλεγχος του JSON envelope χωρίς exception σε περίπτωση αποτυχίας σύνδεσης
 const isSuccessEnvelope = (res) => {
   try {
     return res.json('success') === true;

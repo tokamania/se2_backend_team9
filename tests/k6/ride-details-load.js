@@ -1,21 +1,20 @@
 /**
  * Load test k6 για το Route B: GET /api/v1/rides/101 (Task 7.4).
  * Ελέγχει τη σταθερή απόδοση (R-24: p95 < 500ms) και αξιοπιστία (R-25: σφάλματα < 1%, checks > 99%)
- * υπό διαρκές φορτίο στον τοπικό/CI backend server (ποτέ στο Render).
+ * στο ~80% του μετρημένου ορίου αντοχής (8.000 από 10.000 VUs) στον τοπικό/CI server.
  */
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:5000';
-// Προσωρινή παραμετροποίηση VUs/διάρκειας για την εύρεση ορίου αντοχής στον GitHub runner
-const TARGET_VUS = Number(__ENV.VUS) || 50;
-const HOLD_DURATION = __ENV.HOLD_DURATION || '20s';
+// Ρύθμιση στο 80% του ορίου αντοχής στον GitHub runner (όριο: 10.000 VUs, έσπασε στα 11.000 VUs)
+const TARGET_VUS = 8000;
 
 // Προφίλ Load Test: ομαλή αύξηση -> σταθερό φορτίο -> ομαλή αποκλιμάκωση
 export const options = {
   stages: [
     { duration: '5s', target: TARGET_VUS },
-    { duration: HOLD_DURATION, target: TARGET_VUS },
+    { duration: '10s', target: TARGET_VUS },
     { duration: '5s', target: 0 },
   ],
   thresholds: {
@@ -25,7 +24,7 @@ export const options = {
   },
 };
 
-// Ασφαλής έλεγχος του JSON envelope χωρίς exception αν αποτύχει η σύνδεση
+// Ασφαλής έλεγχος του JSON envelope χωρίς exception σε περίπτωση αποτυχίας σύνδεσης
 const isSuccessEnvelope = (res) => {
   try {
     return res.json('success') === true;

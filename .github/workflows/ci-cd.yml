@@ -66,6 +66,9 @@ jobs:
           curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
 
           k6 run tests/k6/smoke.js
+          k6 run tests/k6/ride-details-load.js
+          sleep 5
+          k6 run tests/k6/ride-details-spike.js
 
   cd:
     name: Deploy to Render

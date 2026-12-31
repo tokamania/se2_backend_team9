@@ -66,7 +66,8 @@ jobs:
           curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
 
           k6 run tests/k6/smoke.js
-       rm -f /tmp/all_summaries.txt
+
+          rm -f /tmp/all_summaries.txt
           for vus in 4000 6000 8000 10000; do
             echo "================ LOAD PROBE: ${vus} VUs ================" >> /tmp/all_summaries.txt
             set +e

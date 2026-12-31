@@ -66,6 +66,10 @@ jobs:
           curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
 
           k6 run tests/k6/smoke.js
+          for vus in 10 100 1000 2000; do
+            echo "================ LOAD PROBE: ${vus} VUs ================"
+            VUS=$vus HOLD_DURATION=10s k6 run tests/k6/ride-details-load.js || true
+          done
 
   cd:
     name: Deploy to Render

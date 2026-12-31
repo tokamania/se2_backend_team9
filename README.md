@@ -201,6 +201,8 @@ server.js      εκκίνηση του server
 * **Σταθερό όριο Load:** **6.000 VUs** (παρότι σε μεμονωμένο run έφτασε έως 10.000 VUs, στην επαλήθευση στα 8.000 VUs το `p(95)` ανέβηκε στα `3.84 s` λόγω διακύμανσης CPU του shared GitHub runner).
 * **Τελική ρύθμιση CI (~80%):** **4.800 VUs** (`5s` ramp-up, `10s` hold, `5s` ramp-down), μειώνοντας τα VUs σύμφωνα με τις οδηγίες του project ώστε το CI να περνάει σταθερά.
 
+#### Spike Test (`tests/k6/ride-details-spike.js` – thresholds: `p(95) < 1000 ms`, `http_req_failed < 1%`, `checks > 99%`)
+
 | Spike VUs | p(95) | Σφάλματα (`http_req_failed`) | Checks | Έσπασε; |
 |---|---|---|---|---|
 | 6.000 | 157.74 ms | 0.00% | 100.00% | Όχι |

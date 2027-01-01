@@ -48,6 +48,7 @@ test.serial('POST /rides with a valid body returns 201 and the new ride', async 
   t.is(body.data.status, 'SCHEDULED');
   t.is(body.data.departureDateTime, departure);
   t.is(body.data.availableSeats, 3);
+  // Defaults applied when optional fields are omitted
   t.is(body.data.route.distanceKm, 5);
   t.is(body.data.route.estimatedDuration, 15);
   t.deepEqual(body.data.route.waypoints, []);
@@ -56,6 +57,7 @@ test.serial('POST /rides with a valid body returns 201 and the new ride', async 
   t.false(body.data.petsAllowed);
 });
 
+// Newly created ride is persisted for both GET by ID and search
 test.serial('A created ride can be fetched and found by search', async (t) => {
   const rideId = await createRide(t);
 
@@ -100,6 +102,7 @@ test.serial('POST /rides keeps optional fields and trims locations', async (t) =
   t.true(body.data.petsAllowed);
 });
 
+// Client-supplied rideId, driverId, and status must never override server values
 test.serial('POST /rides ignores rideId, driverId and status sent by the client', async (t) => {
   const { body } = await t.context.got.post('api/v1/rides', {
     json: validRide({ rideId: 1, driverId: 99, status: 'COMPLETED' })
@@ -118,6 +121,7 @@ test.serial('POST /rides uses the authenticated user as the driver', async (t) =
   t.is(body.data.driverId, 2);
 });
 
+// Invalid payloads (missing route/locations, past dates, invalid seats) return 400.
 const invalidBodies = [
   ['an empty body', {}],
   ['no route', validRide({ route: undefined })],
@@ -141,6 +145,7 @@ for (const [description, json] of invalidBodies) {
   });
 }
 
+// Invalid Bearer token is rejected with 401 before ride creation.
 test.serial('POST /rides with "Bearer invalid" returns 401', async (t) => {
   const { statusCode } = await t.context.got.post('api/v1/rides', {
     json: validRide(),

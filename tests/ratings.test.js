@@ -19,6 +19,7 @@ const AS_NIKOS = { 'x-user-id': '3' };
 // Ratings Rules (POST /api/v1/ratings) & Pagination (GET /api/v1/users/:userId/ratings)
 // ---------------------------------------------------------------------------
 
+// Invalid star values (outside 1..5 or non-integer) and missing required IDs return 400.
 for (const [desc, payload] of [
   ['stars = 0', { reviewedId: 1, rideId: 103, stars: 0 }],
   ['stars = 6', { reviewedId: 1, rideId: 103, stars: 6 }],
@@ -39,6 +40,7 @@ for (const [desc, payload] of [
   });
 }
 
+// Community guideline moderation (Requirement S-3) blocks offensive comments with 422.
 test.serial('POST /ratings rejects banned words in comment with 422 UNPROCESSABLE_ENTITY (S-3)', async (t) => {
   const { statusCode, body } = await t.context.got.post('api/v1/ratings', {
     headers: AS_NIKOS,
@@ -56,6 +58,7 @@ test.serial('POST /ratings rejects banned words in comment with 422 UNPROCESSABL
 });
 
 test.serial('POST /ratings rejects rating a non-completed or unknown ride (403 FORBIDDEN)', async (t) => {
+  // Ride 101 is still SCHEDULED
   const scheduled = await t.context.got.post('api/v1/ratings', {
     headers: AS_NIKOS,
     json: { reviewedId: 1, rideId: 101, stars: 5 }
@@ -63,6 +66,7 @@ test.serial('POST /ratings rejects rating a non-completed or unknown ride (403 F
   t.is(scheduled.statusCode, 403);
   t.is(scheduled.body.error.code, 'FORBIDDEN');
 
+  // Ride 9999 does not exist
   const missing = await t.context.got.post('api/v1/ratings', {
     headers: AS_NIKOS,
     json: { reviewedId: 1, rideId: 9999, stars: 5 }
@@ -71,18 +75,21 @@ test.serial('POST /ratings rejects rating a non-completed or unknown ride (403 F
 });
 
 test.serial('POST /ratings rejects self-rating and non-participants (403 FORBIDDEN)', async (t) => {
+  // Driver 1 cannot rate themselves on completed ride 103
   const selfRate = await t.context.got.post('api/v1/ratings', {
     json: { reviewedId: 1, rideId: 103, stars: 5 }
   });
   t.is(selfRate.statusCode, 403);
   t.is(selfRate.body.error.code, 'FORBIDDEN');
 
+  // Maria (user 2) did not participate in ride 103
   const outsider = await t.context.got.post('api/v1/ratings', {
     headers: AS_MARIA,
     json: { reviewedId: 1, rideId: 103, stars: 5 }
   });
   t.is(outsider.statusCode, 403);
 
+  // Elena (user 4) did not participate in ride 103
   const nonParticipantTarget = await t.context.got.post('api/v1/ratings', {
     headers: AS_NIKOS,
     json: { reviewedId: 4, rideId: 103, stars: 5 }
@@ -91,6 +98,7 @@ test.serial('POST /ratings rejects self-rating and non-participants (403 FORBIDD
 });
 
 test.serial('POST /ratings creates valid rating and updates target averageRating', async (t) => {
+  // User 1 starts with mock rating 301 (5 stars); adding 3 stars yields average 4.0
   const { statusCode, body } = await t.context.got.post('api/v1/ratings', {
     headers: AS_NIKOS,
     json: { reviewedId: 1, rideId: 103, stars: 3, comment: '  Good ride!  ' }
@@ -103,12 +111,14 @@ test.serial('POST /ratings creates valid rating and updates target averageRating
   t.is(body.data.stars, 3);
   t.is(body.data.comment, 'Good ride!');
 
+  // Driver 1 can reciprocally rate accepted passenger 3 on completed ride 103
   const driverRatesPassenger = await t.context.got.post('api/v1/ratings', {
     json: { reviewedId: 3, rideId: 103, stars: 4 }
   });
   t.is(driverRatesPassenger.statusCode, 201);
   t.is(driverRatesPassenger.body.data.comment, '');
 
+  // Verify recalculated averageRating and total count via GET /users/1/ratings
   const ratingsRes = await t.context.got('api/v1/users/1/ratings');
   t.is(ratingsRes.statusCode, 200);
   t.is(ratingsRes.body.data.averageRating, 4);
@@ -116,6 +126,7 @@ test.serial('POST /ratings creates valid rating and updates target averageRating
 });
 
 test.serial('GET /users/:userId/ratings returns accurate paginated slices', async (t) => {
+  // Add a 3rd rating for user 1 so 3 total items can be sliced across 2 pages
   const third = await t.context.got.post('api/v1/ratings', {
     headers: AS_NIKOS,
     json: { reviewedId: 1, rideId: 103, stars: 4, comment: 'Third rating' }
@@ -140,6 +151,7 @@ test.serial('GET /users/:userId/ratings returns accurate paginated slices', asyn
   t.not(page1.body.data.items[0].ratingId, page2.body.data.items[0].ratingId);
 });
 
+// Invalid page/pageSize query parameters return 400 and unknown userId returns 404.
 test.serial('GET /users/:userId/ratings returns 400 on invalid pagination and 404 for unknown user', async (t) => {
   const badPage = await t.context.got('api/v1/users/1/ratings', { searchParams: { page: 0 } });
   t.is(badPage.statusCode, 400);

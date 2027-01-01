@@ -1,10 +1,11 @@
 /**
- * Unit & integration tests for middleware and utility helpers (Task 4.6):
- * - middleware/errorHandler.js (ApiError subclasses, asyncHandler, errorHandler 400 INVALID_JSON & 500)
- * - utils/helpers.js (parsePagination, paginate)
- * - utils/validators.js (isFutureDateTime, containsBannedWords)
- * - utils/responses.js (sendSuccess, sendError)
- * - models/mockData.js (getNextId on empty collection)
+ * Unit & integration tests for centralized Express error-handling middleware (Task 4.6):
+ * - HTTP malformed JSON request handling (400 INVALID_JSON)
+ * - ApiError operational subclasses (400, 401, 403, 404, 409, 422)
+ * - errorHandler response formatting, 500 fallback, and res.headersSent delegation
+ * - asyncHandler promise rejection forwarding
+ *
+ * Utility helper tests live in utils.test.js.
  *
  * @module tests/middleware
  */
@@ -22,35 +23,29 @@ import {
   asyncHandler,
   errorHandler
 } from '../middleware/errorHandler.js';
-import { parsePagination, paginate } from '../utils/helpers.js';
-import { isFutureDateTime, containsBannedWords } from '../utils/validators.js';
-import { sendSuccess, sendError } from '../utils/responses.js';
-import { getNextId } from '../models/mockData.js';
 
 test.before(startServer);
 test.after.always(stopServer);
 
-/** Creates a minimal Express-like response mock for unit testing middleware/responses. */
-const createMockRes = () => {
-  const res = {
-    statusCode: null,
-    body: null,
-    status(code) {
-      this.statusCode = code;
-      return this;
-    },
-    json(payload) {
-      this.body = payload;
-      return this;
-    }
-  };
-  return res;
-};
+/** Creates a minimal Express-like response mock for unit testing middleware. */
+const createMockRes = () => ({
+  statusCode: null,
+  body: null,
+  status(code) {
+    this.statusCode = code;
+    return this;
+  },
+  json(payload) {
+    this.body = payload;
+    return this;
+  }
+});
 
 // ---------------------------------------------------------------------------
 // middleware/errorHandler.js
 // ---------------------------------------------------------------------------
 
+// Malformed JSON payload sent over HTTP is caught and formatted as 400 INVALID_JSON.
 test('HTTP malformed JSON body triggers errorHandler 400 INVALID_JSON', async (t) => {
   const { statusCode, body } = await t.context.got.post('api/v1/rides', {
     headers: { 'content-type': 'application/json' },
@@ -64,6 +59,7 @@ test('HTTP malformed JSON body triggers errorHandler 400 INVALID_JSON', async (t
   t.is(body.message, 'Malformed JSON request body');
 });
 
+// Operational error subclasses map to their documented HTTP status and machine code.
 test('ApiError subclasses expose expected status codes, error codes and default messages', (t) => {
   const cases = [
     [new ValidationError(), 400, 'VALIDATION_ERROR'],
@@ -82,6 +78,7 @@ test('ApiError subclasses expose expected status codes, error codes and default 
   }
 });
 
+// Direct unit checks for ApiError, body-parser SyntaxError, 500 fallback, and headersSent guard.
 test('errorHandler formats ApiError, SyntaxError (body), and unhandled Errors (500)', (t) => {
   const apiRes = createMockRes();
   errorHandler(new ConflictError('Seat already taken'), {}, apiRes, () => {});
@@ -115,6 +112,7 @@ test('errorHandler formats ApiError, SyntaxError (body), and unhandled Errors (5
     console.error = origConsoleError;
   }
 
+  // Delegate to Express default handler when response headers were already sent
   const sentErr = new Error('Already streaming');
   let delegatedErr = null;
   errorHandler(sentErr, { method: 'GET', originalUrl: '/api/v1/rides' }, { headersSent: true }, (e) => {
@@ -123,6 +121,7 @@ test('errorHandler formats ApiError, SyntaxError (body), and unhandled Errors (5
   t.is(delegatedErr, sentErr);
 });
 
+// Rejected async route handlers forward their error to next().
 test('asyncHandler forwards rejected async errors to next()', async (t) => {
   const boom = new Error('Async failure');
   let captured = null;
@@ -133,99 +132,7 @@ test('asyncHandler forwards rejected async errors to next()', async (t) => {
   await wrapped({}, {}, (err) => {
     captured = err;
   });
-  // Allow microtask queue to flush
   await Promise.resolve();
 
   t.is(captured, boom);
-});
-
-// ---------------------------------------------------------------------------
-// utils/helpers.js
-// ---------------------------------------------------------------------------
-
-test('parsePagination returns defaults and parses valid page/pageSize', (t) => {
-  t.deepEqual(parsePagination(), { page: 1, pageSize: 20 });
-  t.deepEqual(parsePagination({}, 10), { page: 1, pageSize: 10 });
-  t.deepEqual(parsePagination({ page: '3', pageSize: '50' }), { page: 3, pageSize: 50 });
-});
-
-for (const [desc, query] of [
-  ['page = 0', { page: 0 }],
-  ['negative page', { page: -1 }],
-  ['non-integer page', { page: '1.5' }],
-  ['pageSize = 0', { pageSize: 0 }],
-  ['pageSize > 100', { pageSize: 101 }],
-  ['non-numeric pageSize', { pageSize: 'many' }]
-]) {
-  test(`parsePagination rejects ${desc} with ValidationError`, (t) => {
-    t.throws(() => parsePagination(query), { instanceOf: ValidationError });
-  });
-}
-
-test('paginate slices items accurately for given page and pageSize', (t) => {
-  const items = ['a', 'b', 'c', 'd', 'e'];
-  t.deepEqual(paginate(items, { page: 1, pageSize: 2 }), {
-    page: 1,
-    pageSize: 2,
-    total: 5,
-    items: ['a', 'b']
-  });
-  t.deepEqual(paginate(items, { page: 3, pageSize: 2 }), {
-    page: 3,
-    pageSize: 2,
-    total: 5,
-    items: ['e']
-  });
-  t.deepEqual(paginate(items, { page: 4, pageSize: 2 }), {
-    page: 4,
-    pageSize: 2,
-    total: 5,
-    items: []
-  });
-});
-
-// ---------------------------------------------------------------------------
-// utils/validators.js, utils/responses.js & models/mockData.js
-// ---------------------------------------------------------------------------
-
-test('validators check future dates and banned words accurately', (t) => {
-  const future = new Date(Date.now() + 60_000).toISOString();
-  const past = new Date(Date.now() - 60_000).toISOString();
-
-  t.true(isFutureDateTime(future));
-  t.false(isFutureDateTime(past));
-  t.false(isFutureDateTime('not-a-date'));
-
-  t.false(containsBannedWords());
-  t.false(containsBannedWords(null));
-  t.false(containsBannedWords(123));
-  t.false(containsBannedWords('Great carpool experience!'));
-  t.true(containsBannedWords('Total SPAM message'));
-});
-
-test('responses helpers build standard envelopes with defaults', (t) => {
-  const okRes = createMockRes();
-  sendSuccess(okRes, { ok: true });
-  t.is(okRes.statusCode, 200);
-  t.deepEqual(okRes.body, {
-    success: true,
-    data: { ok: true },
-    error: null,
-    message: 'Operation successful'
-  });
-
-  const errRes = createMockRes();
-  sendError(errRes, { message: 'Something went wrong' });
-  t.is(errRes.statusCode, 500);
-  t.deepEqual(errRes.body, {
-    success: false,
-    data: null,
-    error: { code: 'INTERNAL_ERROR', details: null },
-    message: 'Something went wrong'
-  });
-});
-
-test('getNextId returns 1 for an empty collection', (t) => {
-  t.is(getNextId([], 'id'), 1);
-  t.is(getNextId([{ id: 'not-a-number' }], 'id'), 1);
 });

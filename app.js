@@ -40,6 +40,7 @@ app.use('/api/v1', apiRoutes);
 app.use('/v1', apiRoutes);
 
 // Root greeting
+// eslint-disable-next-line no-unused-vars
 app.get('/', (_req, res) => {
   res.json({
     message: 'Welcome to UniRide AUTH API Backend!',
@@ -49,6 +50,7 @@ app.get('/', (_req, res) => {
 });
 
 // 404 handler for undefined routes
+// eslint-disable-next-line no-unused-vars
 app.use((req, _res, next) => {
   next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`));
 });

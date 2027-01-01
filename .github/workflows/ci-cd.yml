@@ -25,7 +25,7 @@ jobs:
       - name: Run tests
         run: npm test
 
- performance:
+  performance:
     name: k6 Performance Tests
     needs: ci
     runs-on: ubuntu-latest

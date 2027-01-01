@@ -111,7 +111,9 @@ export const updateRide = async (rideId, updateData, userId) => {
     throw new ValidationError('Απαιτούνται έγκυρα δεδομένα για ενημέρωση.');
   }
 
-  const { rideId: _ignoredRideId, driverId: _ignoredDriverId, ...safeUpdates } = updateData;
+  const safeUpdates = { ...updateData };
+  delete safeUpdates.rideId;
+  delete safeUpdates.driverId;
 
   if (safeUpdates.route !== undefined) {
     if (

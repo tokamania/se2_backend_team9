@@ -36,7 +36,11 @@ export const updateMyProfile = async (userId, updateData) => {
   }
 
   // Προστασία πεδίων που δεν πρέπει να αλλοιώνονται (π.χ. userId, roles, email)
-  const { userId: _id, roles: _roles, isVerified: _v, averageRating: _rating, ...allowedUpdates } = updateData;
+  const allowedUpdates = { ...updateData };
+  delete allowedUpdates.userId;
+  delete allowedUpdates.roles;
+  delete allowedUpdates.isVerified;
+  delete allowedUpdates.averageRating;
 
   if (allowedUpdates.phone && typeof allowedUpdates.phone !== 'string') {
     throw new ValidationError('Ο αριθμός τηλεφώνου πρέπει να είναι συμβολοσειρά.');

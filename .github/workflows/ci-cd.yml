@@ -52,7 +52,7 @@ jobs:
         run: |
           trap '[ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true' EXIT
 
-          for VUS in 10 100 1000 2500 5000; do
+          for VUS in 3000 3500 4000 4500; do
             echo "======================================"
             echo ">>> TESTING VUS=$VUS (duration=15s)"
             echo "======================================"
@@ -83,10 +83,6 @@ jobs:
             SERVER_PID=""
             sleep 2
 
-            if [ "$RC" -ne 0 ]; then
-              echo ">>> Breaking point reached at VUS=$VUS (stopping sweep)"
-              break
-            fi
           done
 
   cd:

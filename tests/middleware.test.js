@@ -114,6 +114,13 @@ test('errorHandler formats ApiError, SyntaxError (body), and unhandled Errors (5
   } finally {
     console.error = origConsoleError;
   }
+
+  const sentErr = new Error('Already streaming');
+  let delegatedErr = null;
+  errorHandler(sentErr, { method: 'GET', originalUrl: '/api/v1/rides' }, { headersSent: true }, (e) => {
+    delegatedErr = e;
+  });
+  t.is(delegatedErr, sentErr);
 });
 
 test('asyncHandler forwards rejected async errors to next()', async (t) => {

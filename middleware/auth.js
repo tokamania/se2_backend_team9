@@ -16,6 +16,7 @@ import { UnauthorizedError } from './errorHandler.js';
  * @param {import('express').Response} _res - Express response
  * @param {import('express').NextFunction} next - Next middleware
  */
+// eslint-disable-next-line no-unused-vars
 export const authenticate = async (req, _res, next) => {
   try {
     const authHeader = req.headers.authorization;

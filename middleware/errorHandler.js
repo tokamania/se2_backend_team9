@@ -78,10 +78,13 @@ export const asyncHandler = (fn) => (req, res, next) => {
  * @param {Error} err - Caught error object
  * @param {import('express').Request} req - Express request
  * @param {import('express').Response} res - Express response
- * @param {import('express').NextFunction} _next - Express next function
- * @returns {import('express').Response} Formatted error response
+ * @param {import('express').NextFunction} next - Express next function
+ * @returns {import('express').Response|void} Formatted error response
  */
-export const errorHandler = (err, req, res, _next) => {
+export const errorHandler = (err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
   if (err instanceof ApiError) {
     return sendError(res, {
       message: err.message,
@@ -99,7 +102,7 @@ export const errorHandler = (err, req, res, _next) => {
     });
   }
 
-  console.error('[Unhandled Error]', err);
+  console.error(`[Unhandled Error] ${req.method} ${req.originalUrl}`, err);
   return sendError(res, {
     message: err.message || 'Internal server error',
     statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR,

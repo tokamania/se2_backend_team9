@@ -14,6 +14,7 @@ import bookingRoutes from './bookings.js';
 const router = Router();
 
 // Health Check
+// eslint-disable-next-line no-unused-vars
 router.get('/health', (_req, res) => {
   return sendSuccess(res, {
     status: 'UP',

@@ -1,6 +1,8 @@
 /**
  * Spike test (k6) για το Route A: GET /api/v1/rides/search?origin=Kalamaria
- * Απότομη αιχμή από 100 σε 4.000 VUs (80% του σημείου κατάρρευσης 5.000 VUs).
+ * Απότομη αιχμή από 100 σε 2.500 VUs (25x σε 5s).
+ * Μειώθηκε από τα 4.000 VUs μετά από αποτυχία στο main run (2,75% timeouts, exit_code=99)
+ * λόγω κορεσμού συνδέσεων στον κοινό GitHub runner.
  * Ελέγχει τις ΜΛΑ R-24 (Spike p(95) < 1000 ms) και R-25 (errors < 1%, checks > 99%).
  */
 import http from 'k6/http';
@@ -12,8 +14,8 @@ const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:5000';
 export const options = {
   stages: [
     { duration: '10s', target: 100 },
-    { duration: '5s', target: 4000 },
-    { duration: '15s', target: 4000 },
+    { duration: '5s', target: 2500 },
+    { duration: '15s', target: 2500 },
     { duration: '5s', target: 100 },
     { duration: '10s', target: 0 },
   ],

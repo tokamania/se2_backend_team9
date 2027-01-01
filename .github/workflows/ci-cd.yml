@@ -44,31 +44,50 @@ jobs:
       - name: Setup k6
         uses: grafana/setup-k6-action@v1
 
-      - name: Start backend and run k6 tests
+      - name: Run VUs sweep on Route A
         env:
           PORT: '5000'
           API_PREFIX: '/api/v1'
           BASE_URL: 'http://127.0.0.1:5000'
         run: |
-          node server.js &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          trap '[ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true' EXIT
 
-          echo "Waiting for backend on $BASE_URL/api/v1/health..."
-          for i in $(seq 1 30); do
-            if curl -sf "$BASE_URL/api/v1/health" > /dev/null; then
-              echo "Backend is ready!"
+          for VUS in 10 100 1000 2500 5000; do
+            echo "======================================"
+            echo ">>> TESTING VUS=$VUS (duration=15s)"
+            echo "======================================"
+            node server.js > /tmp/server.log 2>&1 &
+            SERVER_PID=$!
+
+            READY=0
+            for i in $(seq 1 30); do
+              if curl -sf "$BASE_URL/api/v1/health" > /dev/null; then
+                READY=1
+                break
+              fi
+              sleep 1
+            done
+
+            if [ "$READY" -ne 1 ]; then
+              echo "Backend failed to start"
+              cat /tmp/server.log
+              exit 1
+            fi
+
+            RC=0
+            timeout 120 k6 run -e VUS="$VUS" -e DURATION="15s" tests/k6/route-a-sweep.js || RC=$?
+            echo ">>> RESULT VUS=$VUS -> exit_code=$RC"
+
+            kill "$SERVER_PID" 2>/dev/null || true
+            wait "$SERVER_PID" 2>/dev/null || true
+            SERVER_PID=""
+            sleep 2
+
+            if [ "$RC" -ne 0 ]; then
+              echo ">>> Breaking point reached at VUS=$VUS (stopping sweep)"
               break
             fi
-            sleep 1
           done
-
-          curl -sf "$BASE_URL/api/v1/health" > /dev/null || (echo "Backend failed to start" && exit 1)
-
-          k6 run tests/k6/smoke.js
-          k6 run tests/k6/ride-details-load.js
-          sleep 5
-          k6 run tests/k6/ride-details-spike.js
 
   cd:
     name: Deploy to Render

@@ -8,6 +8,14 @@ import { RIDE_STATUS, FUEL_CONSTANTS } from '../config/constants.js';
 import { isFutureDateTime } from '../utils/validators.js';
 import { ValidationError, NotFoundError, ForbiddenError } from '../middleware/errorHandler.js';
 
+/**
+ * Creates and stores a new scheduled ride for the authenticated driver (S-1).
+ *
+ * @param {Object} rideData - Ride creation payload (route, departureDateTime, availableSeats, preferences)
+ * @param {number} driverId - Authenticated user ID acting as the ride driver
+ * @returns {Promise<Object>} Newly created ride object
+ * @throws {ValidationError} When required fields are missing, departure is not in the future, or seats < 1
+ */
 export const createRide = async (rideData, driverId) => {
   if (!rideData || typeof rideData !== 'object') {
     throw new ValidationError('Απαιτούνται έγκυρα δεδομένα διαδρομής.');
@@ -65,6 +73,12 @@ export const createRide = async (rideData, driverId) => {
   return newRide;
 };
 
+/**
+ * Searches rides matching optional origin, womenOnly, departure date, and latest arrival time filters.
+ *
+ * @param {Object} filters - Query filter parameters (origin, womenOnly, date, arrivalTime)
+ * @returns {Promise<Array<Object>>} Matching rides array
+ */
 export const searchRides = async (filters) => {
   let filteredRides = [...rides];
 
@@ -93,12 +107,31 @@ if (filters.womenOnly === 'true' || filters.womenOnly === true) {
   return filteredRides;
 };
 
+/**
+ * Retrieves a single ride by its numeric identifier.
+ *
+ * @param {number|string} rideId - Target ride ID
+ * @returns {Promise<Object>} Matching ride object
+ * @throws {NotFoundError} When no ride exists with the given rideId
+ */
 export const getRideById = async (rideId) => {
   const ride = rides.find((r) => r.rideId === Number(rideId));
   if (!ride) throw new NotFoundError(`Δεν βρέθηκε διαδρομή με ID ${rideId}`);
   return ride;
 };
 
+/**
+ * Updates editable fields of an existing ride owned by the authenticated driver.
+ * Protected fields (rideId, driverId) are stripped before applying updates.
+ *
+ * @param {number|string} rideId - Target ride ID
+ * @param {Object} updateData - Partial ride payload with fields to update
+ * @param {number} userId - Authenticated user ID requesting the update
+ * @returns {Promise<Object>} Updated ride object
+ * @throws {NotFoundError} When the ride does not exist
+ * @throws {ForbiddenError} When the requester is not the driver of the ride
+ * @throws {ValidationError} When the update payload, route, departureDateTime, seats, or status is invalid
+ */
 export const updateRide = async (rideId, updateData, userId) => {
   const rideIndex = rides.findIndex((r) => r.rideId === Number(rideId));
   if (rideIndex === -1) throw new NotFoundError(`Δεν βρέθηκε διαδρομή με ID ${rideId}`);
@@ -155,6 +188,15 @@ export const updateRide = async (rideId, updateData, userId) => {
   return rides[rideIndex];
 };
 
+/**
+ * Deletes (cancels) an existing ride owned by the authenticated driver.
+ *
+ * @param {number|string} rideId - Target ride ID
+ * @param {number} userId - Authenticated user ID requesting deletion
+ * @returns {Promise<Object>} Removed ride object
+ * @throws {NotFoundError} When the ride does not exist
+ * @throws {ForbiddenError} When the requester is not the driver of the ride
+ */
 export const deleteRide = async (rideId, userId) => {
   const rideIndex = rides.findIndex((r) => r.rideId === Number(rideId));
   if (rideIndex === -1) throw new NotFoundError(`Δεν βρέθηκε διαδρομή με ID ${rideId}`);
@@ -167,6 +209,17 @@ export const deleteRide = async (rideId, userId) => {
   return deletedRide[0];
 };
 
+/**
+ * Estimates total fuel cost and per-passenger cost in EUR based on distance or route lookup.
+ *
+ * @param {Object} [params={}] - Cost estimation parameters
+ * @param {string} [params.origin] - Starting location (required when distanceKm is omitted)
+ * @param {string} [params.destination] - Destination location (required when distanceKm is omitted)
+ * @param {number} [params.passengers=1] - Number of passengers splitting the cost
+ * @param {number} [params.distanceKm] - Explicit route distance in kilometers
+ * @returns {Promise<Object>} Cost estimate breakdown (distanceKm, estimatedFuelCost, costPerPassenger, currency)
+ * @throws {ValidationError} When passengers < 1, distanceKm <= 0, or origin/destination are missing
+ */
 export const estimateCost = async ({ origin, destination, passengers = 1, distanceKm } = {}) => {
   if (!Number.isInteger(passengers) || passengers < 1) {
     throw new ValidationError('Ο αριθμός επιβατών (passengers) πρέπει να είναι θετικός ακέραιος.');

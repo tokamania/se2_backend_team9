@@ -8,25 +8,44 @@ import * as userController from '../controllers/userController.js';
 import { authenticate } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 
+/**
+ * Registers authenticated self-service routes (/me, favourite-routes, notifications).
+ *
+ * @param {import('express').Router} router - Target Express router
+ */
+const registerSelfRoutes = (router) => {
+  router
+    .route('/me')
+    .get(asyncHandler(userController.getMyProfile))
+    .put(asyncHandler(userController.updateMyProfile));
+
+  router
+    .route('/me/favourite-routes')
+    .get(asyncHandler(userController.listFavouriteRoutes))
+    .post(asyncHandler(userController.addFavouriteRoute));
+
+  router.delete(
+    '/me/favourite-routes/:favouriteRouteId',
+    asyncHandler(userController.deleteFavouriteRoute)
+  );
+  router.get('/me/notifications', asyncHandler(userController.listNotifications));
+};
+
+/**
+ * Registers public user profile (GDPR R-27) and paginated ratings routes.
+ *
+ * @param {import('express').Router} router - Target Express router
+ */
+const registerPublicUserRoutes = (router) => {
+  router.get('/:userId', asyncHandler(userController.getUserById));
+  router.get('/:userId/ratings', asyncHandler(userController.getUserRatings));
+};
+
 const router = Router();
 
-// Όλα τα user endpoints απαιτούν πιστοποίηση
+// All /users endpoints require AUTH SSO authentication.
 router.use(authenticate);
-
-// Profile
-router.get('/me', asyncHandler(userController.getMyProfile));
-router.put('/me', asyncHandler(userController.updateMyProfile));
-
-// Favourite routes (Πλήρες CRUD)
-router.get('/me/favourite-routes', asyncHandler(userController.listFavouriteRoutes));
-router.post('/me/favourite-routes', asyncHandler(userController.addFavouriteRoute));
-router.delete('/me/favourite-routes/:favouriteRouteId', asyncHandler(userController.deleteFavouriteRoute));
-
-// Notifications feed
-router.get('/me/notifications', asyncHandler(userController.listNotifications));
-
-// Public profile & ratings
-router.get('/:userId', asyncHandler(userController.getUserById));
-router.get('/:userId/ratings', asyncHandler(userController.getUserRatings));
+registerSelfRoutes(router);
+registerPublicUserRoutes(router);
 
 export default router;

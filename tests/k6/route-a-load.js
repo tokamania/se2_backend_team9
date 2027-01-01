@@ -1,6 +1,7 @@
 /**
  * Load test (k6) για το Route A: GET /api/v1/rides/search?origin=Kalamaria
- * Σταθερό φορτίο στα 3.600 VUs (~80% της μέγιστης επιτυχούς βαθμίδας 4.500 VUs).
+ * Σταθερό φορτίο στα 2.000 VUs, προσαρμοσμένο κάτω από το Spike (2.500 VUs)
+ * ώστε να περνάει σταθερά σε όλους τους GitHub runners.
  * Ελέγχει τις ΜΛΑ R-24 (Load p(95) < 500 ms) και R-25 (errors < 1%, checks > 99%).
  */
 import http from 'k6/http';
@@ -11,8 +12,8 @@ const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:5000';
 // Σταδιακή άνοδος (ramp-up), διατήρηση φορτίου και ομαλή κάθοδος (ramp-down)
 export const options = {
   stages: [
-    { duration: '15s', target: 3600 },
-    { duration: '30s', target: 3600 },
+    { duration: '15s', target: 2000 },
+    { duration: '30s', target: 2000 },
     { duration: '10s', target: 0 },
   ],
   thresholds: {

@@ -3,18 +3,12 @@
  * @module app
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
-import swaggerUi from 'swagger-ui-express';
 import apiRoutes from './routes/index.js';
 import { requestLogger } from './middleware/logger.js';
 import { errorHandler, NotFoundError } from './middleware/errorHandler.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { setupSwagger } from './config/swagger.js';
 
 const app = express();
 
@@ -23,17 +17,8 @@ app.use(cors());
 app.use(express.json());
 app.use(requestLogger);
 
-// Load OpenAPI specification from /docs/swagger.json
-const swaggerPath = path.join(__dirname, 'docs', 'swagger.json');
-let swaggerDocument = {};
-try {
-  swaggerDocument = JSON.parse(fs.readFileSync(swaggerPath, 'utf-8'));
-} catch (error) {
-  console.warn(`[Swagger] Could not parse docs/swagger.json: ${error.message}`);
-}
-
 // Interactive Swagger Documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+setupSwagger(app);
 
 // Mount API routes under /api/v1 and /v1
 app.use('/api/v1', apiRoutes);

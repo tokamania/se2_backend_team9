@@ -29,9 +29,10 @@ const isSuccessEnvelope = (res) => {
  * και παύση 1 s πριν από την επόμενη επανάληψη.
  *
  * @param {string} path - Διαδρομή μετά το BASE_URL (π.χ. '/api/v1/rides/101')
+ * @param {Object} [params] - Προαιρετικές παράμετροι του http.get (π.χ. { timeout: '5s' })
  */
-export function getAndCheck(path) {
-  const res = http.get(`${BASE_URL}${path}`);
+export function getAndCheck(path, params = {}) {
+  const res = http.get(`${BASE_URL}${path}`, params);
   check(res, {
     'status is 200': (r) => r.status === 200,
     'response success is true': (r) => r.status === 200 && isSuccessEnvelope(r),

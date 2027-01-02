@@ -10,29 +10,10 @@
 
 import test from 'ava';
 import { startServer, stopServer } from './setup.js';
+import { AS_MARIA, AS_NIKOS, AS_ELENA, createRide } from './helpers/bookings.js';
 
 test.before(startServer);
 test.after.always(stopServer);
-
-const AS_MARIA = { 'x-user-id': '2' };
-const AS_NIKOS = { 'x-user-id': '3' };
-const AS_ELENA = { 'x-user-id': '4' };
-
-/** Returns an ISO date-time `days` days from now. */
-const daysFromNow = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-
-/** Creates a scheduled ride as Georgios (user 1) and returns its rideId. */
-const createRide = async (t, availableSeats = 2) => {
-  const { statusCode, body } = await t.context.got.post('api/v1/rides', {
-    json: {
-      route: { startLocation: 'Kalamaria', endLocation: 'AUTH Campus' },
-      departureDateTime: daysFromNow(3),
-      availableSeats
-    }
-  });
-  t.is(statusCode, 201);
-  return body.data.rideId;
-};
 
 /** Sends a POST join-request call for the given ride. */
 const postJoin = (t, rideId, headers = {}, json = {}) =>

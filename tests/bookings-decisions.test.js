@@ -9,32 +9,13 @@
 
 import test from 'ava';
 import { startServer, stopServer } from './setup.js';
+import { AS_MARIA, AS_NIKOS, AS_ELENA, createRide } from './helpers/bookings.js';
 import * as bookingService from '../services/bookingService.js';
 import { joinRequests } from '../models/mockData.js';
 import { NotFoundError } from '../middleware/errorHandler.js';
 
 test.before(startServer);
 test.after.always(stopServer);
-
-const AS_MARIA = { 'x-user-id': '2' };
-const AS_NIKOS = { 'x-user-id': '3' };
-const AS_ELENA = { 'x-user-id': '4' };
-
-/** Returns an ISO date-time `days` days from now. */
-const daysFromNow = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
-
-/** Creates a scheduled ride owned by Georgios (user 1) and returns its rideId. */
-const createRide = async (t, availableSeats = 2) => {
-  const { statusCode, body } = await t.context.got.post('api/v1/rides', {
-    json: {
-      route: { startLocation: 'Kalamaria', endLocation: 'AUTH Campus' },
-      departureDateTime: daysFromNow(3),
-      availableSeats
-    }
-  });
-  t.is(statusCode, 201);
-  return body.data.rideId;
-};
 
 /** Submits a join request for `headers` passenger and returns its requestId. */
 const submitJoinRequest = async (t, rideId, headers = AS_NIKOS) => {
@@ -45,6 +26,10 @@ const submitJoinRequest = async (t, rideId, headers = AS_NIKOS) => {
 /** Sends a PUT decision payload for a join request. */
 const putDecision = (t, requestId, json, headers = {}) =>
   t.context.got.put(`api/v1/join-requests/${requestId}`, { headers, json });
+
+/** Sends a DELETE cancellation request for a join request. */
+const deleteJoinRequest = (t, requestId, headers, extraOptions = {}) =>
+  t.context.got.delete(`api/v1/join-requests/${requestId}`, { headers, ...extraOptions });
 
 /** Checks whether the given user received a notification of `type` referencing `rideId`. */
 const hasRideNotification = async (t, headers, type, rideId) => {
@@ -134,17 +119,14 @@ test.serial('DELETE /join-requests/:requestId allows only the requesting passeng
   const rideId = await createRide(t, 2);
   const requestId = await submitJoinRequest(t, rideId, AS_NIKOS);
 
-  const forbidden = await t.context.got.delete(`api/v1/join-requests/${requestId}`, { headers: AS_MARIA });
+  const forbidden = await deleteJoinRequest(t, requestId, AS_MARIA);
   t.is(forbidden.statusCode, 403);
   t.is(forbidden.body.error.code, 'FORBIDDEN');
 
-  const canceled = await t.context.got.delete(`api/v1/join-requests/${requestId}`, {
-    headers: AS_NIKOS,
-    responseType: 'text'
-  });
+  const canceled = await deleteJoinRequest(t, requestId, AS_NIKOS, { responseType: 'text' });
   t.is(canceled.statusCode, 204);
 
-  const notFound = await t.context.got.delete(`api/v1/join-requests/${requestId}`, { headers: AS_NIKOS });
+  const notFound = await deleteJoinRequest(t, requestId, AS_NIKOS);
   t.is(notFound.statusCode, 404);
   t.is(notFound.body.error.code, 'NOT_FOUND');
 });

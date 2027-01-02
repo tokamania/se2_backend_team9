@@ -44,14 +44,14 @@ jobs:
       - name: Setup k6
         uses: grafana/setup-k6-action@v1
 
-      - name: Run k6 tests (Smoke, Load & Spike on Route A)
+      - name: Run k6 tests (Smoke, Load & Spike on Route A and Route B)
         env:
           PORT: '5000'
           API_PREFIX: '/api/v1'
           BASE_URL: 'http://127.0.0.1:5000'
         run: |
           trap '[ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          for SCRIPT in tests/k6/smoke.js tests/k6/route-a-load.js tests/k6/route-a-spike.js; do
+          for SCRIPT in tests/k6/smoke.js tests/k6/route-a-load.js tests/k6/route-a-spike.js tests/k6/ride-details-load.js tests/k6/ride-details-spike.js; do
             echo "========================================"
             echo ">>> RUNNING $SCRIPT"
             echo "========================================"
